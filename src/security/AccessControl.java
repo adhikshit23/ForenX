@@ -159,8 +159,8 @@ public class AccessControl {
 
         System.out.println("\n── Permissions for " + user.getName()
                          + " [" + user.getRole() + "] ──");
-        for (String perm : permissions) {
-            System.out.println("  [+] " + perm);
+        for (int i = 0; i < permissions.size(); i++) {
+            System.out.printf("  %2d. [+] %s%n", i + 1, permissions.get(i));
         }
         System.out.println();
     }
@@ -182,14 +182,20 @@ public class AccessControl {
 
         switch (user.getRole()) {
             case "Admin":
-                System.out.println("  1. Manage Users");
-                System.out.println("  2. Manage System Settings");
-                System.out.println("  3. View Audit Logs");
-                System.out.println("  4. Manage Investigation Cases");
-                System.out.println("  5. Manage Evidence");
-                System.out.println("  6. Generate Reports");
-                System.out.println("  7. View Dashboard");
-                System.out.println("  0. Logout");
+                System.out.println("   1. Manage Users");
+                System.out.println("   2. Manage System Settings");
+                System.out.println("   3. View Audit Logs");
+                System.out.println("   4. Create Case");
+                System.out.println("   5. View Cases");
+                System.out.println("   6. Update Case");
+                System.out.println("   7. Delete Case");
+                System.out.println("   8. Add Evidence");
+                System.out.println("   9. View Evidence");
+                System.out.println("  10. Analyse Evidence");
+                System.out.println("  11. Manage Chain of Custody");
+                System.out.println("  12. Generate Reports");
+                System.out.println("  13. View Dashboard");
+                System.out.println("   0. Logout");
                 break;
 
             case "Investigator":

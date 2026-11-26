@@ -168,27 +168,57 @@ public class Main {
                 }
                 break;
             case "4":
-                if (AccessControl.checkAccess(user, AccessControl.VIEW_CASES)) {
-                    manageCasesMenu(user);
+                if (AccessControl.checkAccess(user, AccessControl.CREATE_CASE)) {
+                    createCase(user);
                 }
                 break;
             case "5":
-                if (AccessControl.checkAccess(user, AccessControl.VIEW_EVIDENCE)) {
-                    manageEvidenceMenu(user);
+                if (AccessControl.checkAccess(user, AccessControl.VIEW_CASES)) {
+                    viewAllCases();
                 }
                 break;
             case "6":
+                if (AccessControl.checkAccess(user, AccessControl.UPDATE_CASE)) {
+                    updateCaseStatus(user);
+                }
+                break;
+            case "7":
+                if (AccessControl.checkAccess(user, AccessControl.DELETE_CASE)) {
+                    deleteCase(user);
+                }
+                break;
+            case "8":
+                if (AccessControl.checkAccess(user, AccessControl.ADD_EVIDENCE)) {
+                    addEvidence(user);
+                }
+                break;
+            case "9":
+                if (AccessControl.checkAccess(user, AccessControl.VIEW_EVIDENCE)) {
+                    viewAllEvidence();
+                }
+                break;
+            case "10":
+                if (AccessControl.checkAccess(user, AccessControl.ANALYSE_EVIDENCE)) {
+                    analyseEvidence(user);
+                }
+                break;
+            case "11":
+                if (AccessControl.checkAccess(user, AccessControl.MANAGE_CHAIN_CUSTODY)) {
+                    manageChainOfCustody(user);
+                }
+                break;
+            case "12":
                 if (AccessControl.checkAccess(user, AccessControl.GENERATE_REPORTS)) {
                     generateSystemReport(user);
                 }
                 break;
-            case "7":
+            case "13":
                 if (AccessControl.checkAccess(user, AccessControl.VIEW_DASHBOARD)) {
                     viewDashboard(user);
                 }
                 break;
             default:
-                System.out.println("  [Invalid choice. Please enter 0-7.]\n");
+                System.out.println("  [Invalid choice. Please enter 0-13.]\n");
         }
         pause();
     }
@@ -429,6 +459,20 @@ public class Main {
         cases.add(new String[]{caseId, title, "Open", user.getEmail()});
         System.out.println("[SUCCESS] Created " + caseId + ": " + title + " [Status: Open]");
         logAudit(user.getEmail(), "Created case " + caseId + " (" + title + ")");
+    }
+
+    private static void deleteCase(User user) {
+        viewAllCases();
+        if (cases.isEmpty()) return;
+        System.out.print("Enter Case ID to delete (e.g. CASE-101): ");
+        String cid = scanner.nextLine().trim();
+        boolean removed = cases.removeIf(c -> c[0].equalsIgnoreCase(cid));
+        if (removed) {
+            System.out.println("[SUCCESS] Deleted case " + cid);
+            logAudit(user.getEmail(), "Deleted case " + cid);
+        } else {
+            System.out.println("[ERROR] Case not found: " + cid);
+        }
     }
 
     private static void viewAllCases() {
