@@ -16,6 +16,7 @@ public class Register {
 
     // ── Shared user store (in-memory, to be replaced by DB later) ───────
     private ArrayList<User> userList;
+    private Scanner scanner;
 
     // ── Constructor ─────────────────────────────────────────────────────
 
@@ -23,9 +24,11 @@ public class Register {
      * Creates a Register handler backed by the given user list.
      *
      * @param userList The shared list that holds all registered users
+     * @param scanner  The shared Scanner for console input
      */
-    public Register(ArrayList<User> userList) {
+    public Register(ArrayList<User> userList, Scanner scanner) {
         this.userList = userList;
+        this.scanner = scanner;
     }
 
     // ── Core registration method (interactive via Scanner) ──────────────
@@ -35,7 +38,6 @@ public class Register {
      * registers a new account if all validations pass.
      */
     public void registerUser() {
-        Scanner scanner = new Scanner(System.in);
 
         System.out.println("\n╔══════════════════════════════════════╗");
         System.out.println("║        NEW USER REGISTRATION         ║");
@@ -174,7 +176,6 @@ public class Register {
      * Requires an existing admin's email and password for authorisation.
      */
     public void registerAdmin() {
-        Scanner scanner = new Scanner(System.in);
 
         System.out.println("\n╔══════════════════════════════════════╗");
         System.out.println("║      ADMIN ACCOUNT REGISTRATION      ║");

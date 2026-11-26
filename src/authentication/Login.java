@@ -15,6 +15,7 @@ public class Login {
 
     // ── Shared user store ───────────────────────────────────────────────
     private ArrayList<User> userList;
+    private Scanner scanner;
 
     // ── Maximum login attempts before lockout message ────────────────────
     private static final int MAX_ATTEMPTS = 3;
@@ -25,9 +26,11 @@ public class Login {
      * Creates a Login handler backed by the given user list.
      *
      * @param userList The shared list of registered users
+     * @param scanner  The shared Scanner for console input
      */
-    public Login(ArrayList<User> userList) {
+    public Login(ArrayList<User> userList, Scanner scanner) {
         this.userList = userList;
+        this.scanner = scanner;
     }
 
     // ── Interactive login (console) ─────────────────────────────────────
@@ -40,7 +43,6 @@ public class Login {
      * @return the authenticated User, or null if login fails
      */
     public User loginUser() {
-        Scanner scanner = new Scanner(System.in);
 
         System.out.println("\n╔══════════════════════════════════════╗");
         System.out.println("║            USER LOGIN                ║");

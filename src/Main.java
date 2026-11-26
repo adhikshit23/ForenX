@@ -13,11 +13,11 @@ public class Main {
 
     // Shared in-memory user store
     private static ArrayList<User> userList = new ArrayList<>();
-    private static Register register = new Register(userList);
-    private static Login login = new Login(userList);
+    private static Scanner scanner = new Scanner(System.in);
+    private static Register register = new Register(userList, scanner);
+    private static Login login = new Login(userList, scanner);
 
     public static void main(String[] args) {
-        Scanner scanner = new Scanner(System.in);
 
         // Pre-load a demo admin account for quick testing
         register.registerUser("Admin User", "admin@system.com", "admin123", "Admin");
