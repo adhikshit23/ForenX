@@ -160,7 +160,7 @@ public class AccessControl {
         System.out.println("\n── Permissions for " + user.getName()
                          + " [" + user.getRole() + "] ──");
         for (String perm : permissions) {
-            System.out.println("  ✔ " + perm);
+            System.out.println("  [+] " + perm);
         }
         System.out.println();
     }
