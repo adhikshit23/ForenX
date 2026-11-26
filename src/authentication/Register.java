@@ -79,23 +79,19 @@ public class Register {
             return;
         }
 
-        // ── Collect role ────────────────────────────────────────────
+        // ── Collect role (Admin not available here – use registerAdmin) ─
         System.out.println("\nSelect Role:");
-        System.out.println("  1. Admin");
-        System.out.println("  2. Investigator");
-        System.out.println("  3. Forensic Expert");
-        System.out.print("Enter choice (1/2/3): ");
+        System.out.println("  1. Investigator");
+        System.out.println("  2. Forensic Expert");
+        System.out.print("Enter choice (1/2): ");
         String roleChoice = scanner.nextLine().trim();
 
         String role;
         switch (roleChoice) {
             case "1":
-                role = User.ROLE_ADMIN;
-                break;
-            case "2":
                 role = User.ROLE_INVESTIGATOR;
                 break;
-            case "3":
+            case "2":
                 role = User.ROLE_FORENSIC_EXPERT;
                 break;
             default:
@@ -169,6 +165,98 @@ public class Register {
             }
         }
         return false;
+    }
+
+    // ── Admin Registration (requires existing admin credentials) ───────
+
+    /**
+     * Interactively registers a new Admin account.
+     * Requires an existing admin's email and password for authorisation.
+     */
+    public void registerAdmin() {
+        Scanner scanner = new Scanner(System.in);
+
+        System.out.println("\n╔══════════════════════════════════════╗");
+        System.out.println("║      ADMIN ACCOUNT REGISTRATION      ║");
+        System.out.println("╚══════════════════════════════════════╝");
+
+        // ── Verify requesting admin ─────────────────────────────────
+        System.out.println("An existing Admin must authorise this registration.");
+        System.out.print("Admin Email    : ");
+        String adminEmail = scanner.nextLine().trim();
+        System.out.print("Admin Password : ");
+        String adminPass  = scanner.nextLine().trim();
+
+        User existingAdmin = findUserByEmail(adminEmail);
+        if (existingAdmin == null
+                || !existingAdmin.getPassword().equals(adminPass)
+                || !User.ROLE_ADMIN.equalsIgnoreCase(existingAdmin.getRole())) {
+            System.out.println("[ERROR] Admin authorisation failed. Registration aborted.");
+            return;
+        }
+
+        System.out.println("[OK] Admin identity verified. Proceed with new admin details.\n");
+
+        // ── Collect new admin details ───────────────────────────────
+        System.out.print("Enter Full Name : ");
+        String name = scanner.nextLine().trim();
+        if (name.isEmpty()) {
+            System.out.println("[ERROR] Name cannot be empty. Registration aborted.");
+            return;
+        }
+
+        System.out.print("Enter Email     : ");
+        String email = scanner.nextLine().trim();
+        if (email.isEmpty() || !email.contains("@")) {
+            System.out.println("[ERROR] Please enter a valid email address. Registration aborted.");
+            return;
+        }
+        if (isEmailRegistered(email)) {
+            System.out.println("[ERROR] An account with this email already exists.");
+            return;
+        }
+
+        System.out.print("Enter Password  : ");
+        String password = scanner.nextLine().trim();
+        if (password.length() < 6) {
+            System.out.println("[ERROR] Password must be at least 6 characters. Registration aborted.");
+            return;
+        }
+
+        System.out.print("Confirm Password: ");
+        String confirmPassword = scanner.nextLine().trim();
+        if (!password.equals(confirmPassword)) {
+            System.out.println("[ERROR] Passwords do not match. Registration aborted.");
+            return;
+        }
+
+        // ── Create admin account ────────────────────────────────────
+        User newAdmin = new User(name, email, password, User.ROLE_ADMIN);
+        userList.add(newAdmin);
+
+        System.out.println("\n[SUCCESS] Admin registration complete!");
+        System.out.println("  User ID : " + newAdmin.getUserId());
+        System.out.println("  Name    : " + newAdmin.getName());
+        System.out.println("  Email   : " + newAdmin.getEmail());
+        System.out.println("  Role    : " + newAdmin.getRole());
+    }
+
+    // ── Helper methods ──────────────────────────────────────────────────
+
+    /**
+     * Finds a user by email in the user list.
+     *
+     * @param email Email to search for
+     * @return the User if found, null otherwise
+     */
+    private User findUserByEmail(String email) {
+        if (email == null) return null;
+        for (User user : userList) {
+            if (user.getEmail().equalsIgnoreCase(email.trim())) {
+                return user;
+            }
+        }
+        return null;
     }
 
     /**
