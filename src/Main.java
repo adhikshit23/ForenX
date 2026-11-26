@@ -38,10 +38,10 @@ public class Main {
     private static final DateTimeFormatter TS_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     public static void main(String[] args) {
-        // Pre-load demo accounts for quick testing
-        register.registerUser("Admin User", "admin@system.com", "admin123", "Admin");
-        register.registerUser("Demo Investigator", "inv@system.com", "inv123", "Investigator");
-        register.registerUser("Demo Forensic", "forensic@system.com", "for123", "Forensic Expert");
+        // Pre-load demo accounts silently for quick testing
+        userList.add(new User("Admin User", "admin@system.com", "admin123", User.ROLE_ADMIN));
+        userList.add(new User("Demo Investigator", "inv@system.com", "inv123", User.ROLE_INVESTIGATOR));
+        userList.add(new User("Demo Forensic", "forensic@system.com", "for123", User.ROLE_FORENSIC_EXPERT));
         logAudit("SYSTEM", "Demo accounts pre-loaded");
 
         // Pre-load a sample case & evidence item
@@ -51,10 +51,6 @@ public class Main {
             computeSha256("auth_server_logs.txt|CASE-101"), "Collected", "forensic@system.com"
         });
         custodyLogs.add(now() + " | EV-501 | Collected by forensic@system.com (Initial intake)");
-
-        System.out.println("--- Demo Admin: admin@system.com / admin123 ---");
-        System.out.println("--- Demo Investigator: inv@system.com / inv123 ---");
-        System.out.println("--- Demo Forensic Expert: forensic@system.com / for123 ---\n");
 
         boolean running = true;
 
