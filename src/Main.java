@@ -116,7 +116,6 @@ public class Main {
 
         while (loggedIn) {
             AccessControl.displayRoleMenu(user);
-            AccessControl.displayPermissions(user);
 
             System.out.print("Enter menu choice (0 to logout): ");
             String choice = scanner.nextLine().trim();

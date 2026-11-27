@@ -176,9 +176,9 @@ public class AccessControl {
             return;
         }
 
-        System.out.println("\n╔══════════════════════════════════════╗");
-        System.out.println("║      MENU – " + padRight(user.getRole(), 24) + "║");
-        System.out.println("╚══════════════════════════════════════╝");
+        System.out.println("\n========================================");
+        System.out.println("  MENU - " + user.getRole());
+        System.out.println("========================================");
 
         switch (user.getRole()) {
             case "Admin":
