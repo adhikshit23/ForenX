@@ -1,0 +1,147 @@
+package services;
+
+import database.CaseDAO;
+import java.util.List;
+import java.util.stream.Collectors;
+import models.InvestigationCase;
+
+public class CaseService {
+
+    private final CaseDAO caseDAO = new CaseDAO();
+
+    private static final String[] VALID_STATUSES = {
+        InvestigationCase.STATUS_OPEN,
+        InvestigationCase.STATUS_UNDER_INVESTIGATION,
+        InvestigationCase.STATUS_CLOSED
+    };
+
+    // 1. Register a new case
+    public boolean createCase(InvestigationCase newCase) {
+
+        if (newCase == null || newCase.getCaseId() <= 0) {
+            throw new IllegalArgumentException("Invalid Case ID.");
+        }
+
+        if (caseDAO.getCaseById(newCase.getCaseId()) != null) {
+            return false;
+        }
+
+        return caseDAO.insertCase(newCase);
+    }
+
+    // 2. Get all cases
+    public List<InvestigationCase> getAllCases() {
+        return caseDAO.getAllCases();
+    }
+
+    // 3. Search case by ID
+    public InvestigationCase searchCaseById(int caseId) {
+        if (caseId <= 0) {
+            return null;
+        }
+
+        return caseDAO.getCaseById(caseId);
+    }
+
+    // 4. Filter cases by status
+    public List<InvestigationCase> filterByStatus(String status) {
+
+        if (status == null || status.trim().isEmpty()) {
+            return List.of();
+        }
+
+        return caseDAO.getAllCases().stream()
+                .filter(c -> c.getStatus() != null
+                        && c.getStatus().equalsIgnoreCase(status.trim()))
+                .collect(Collectors.toList());
+    }
+
+    // 5. Search cases by keyword
+    public List<InvestigationCase> searchByKeyword(String keyword) {
+
+        if (keyword == null || keyword.trim().isEmpty()) {
+            return List.of();
+        }
+
+        String query = keyword.trim().toLowerCase();
+
+        return caseDAO.getAllCases().stream()
+                .filter(c ->
+                        (c.getTitle() != null
+                                && c.getTitle().toLowerCase().contains(query))
+                        ||
+                        (c.getCaseType() != null
+                                && c.getCaseType().toLowerCase().contains(query)))
+                .collect(Collectors.toList());
+    }
+
+    // 6. Update existing case details
+    public boolean updateCase(int caseId, String newTitle,
+                              String newDescription, String newType) {
+
+        InvestigationCase target = searchCaseById(caseId);
+
+        if (target == null) {
+            return false;
+        }
+
+        if (newTitle != null && !newTitle.trim().isEmpty()) {
+            target.setTitle(newTitle.trim());
+        }
+
+        if (newDescription != null && !newDescription.trim().isEmpty()) {
+            target.setDescription(newDescription.trim());
+        }
+
+        if (newType != null && !newType.trim().isEmpty()) {
+            target.setCaseType(newType.trim());
+        }
+
+        return caseDAO.updateCase(target);
+    }
+
+    // 7. Change case status
+    public boolean changeCaseStatus(int caseId, String newStatus) {
+
+        if (!isValidStatus(newStatus)) {
+            throw new IllegalArgumentException(
+                    "Invalid status. Allowed: Open, Under Investigation, Closed.");
+        }
+
+        if (searchCaseById(caseId) == null) {
+            return false;
+        }
+
+        return caseDAO.updateCaseStatus(caseId, newStatus);
+    }
+
+    // 8. Delete case (Admin only)
+    public boolean deleteCase(int caseId, String userRole) {
+
+        if (userRole == null || !userRole.equalsIgnoreCase("ADMIN")) {
+            throw new SecurityException(
+                    "Access Denied: Only an Admin can delete cases.");
+        }
+
+        if (searchCaseById(caseId) == null) {
+            return false;
+        }
+
+        return caseDAO.deleteCase(caseId);
+    }
+
+    private boolean isValidStatus(String status) {
+
+        if (status == null) {
+            return false;
+        }
+
+        for (String valid : VALID_STATUSES) {
+            if (valid.equalsIgnoreCase(status.trim())) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}
