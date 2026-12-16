@@ -164,7 +164,7 @@ New users are registered from the dashboard after login. Registrations start as 
 | `INVESTIGATOR` | View, create, and update cases; add and view evidence; record transfers and view custody history |
 | `FORENSIC_EXPERT` | View cases and evidence; verify evidence integrity; view custody history; generate reports |
 
-Permissions are defined in [AccessControl.java](src/security/AccessControl.java) and checked by both menus and service operations. Case reports require `GENERATE_REPORT` (administrator or forensic expert). Case deletion is restricted by existing database foreign keys when evidence or audit records reference the case; close such cases to retain their history.
+Permissions are defined in [AccessControl.java](src/security/AccessControl.java) and checked by both menus and service operations. Case reports require `GENERATE_REPORT` (administrator or forensic expert). Administrators can delete cases without evidence. Audit records are retained with the deleted case ID and title; both changes happen in a transaction. Cases containing evidence must be closed instead of deleted.
 
 ## Project structure
 
@@ -200,11 +200,11 @@ Run the automated suite from PowerShell:
 ./scripts/check.ps1
 ```
 
-The script compiles production and test sources, runs 49 assertion-based regression checks, and runs five real DAO configuration-failure checks when `DB_PASSWORD` is unset. A failed assertion makes the script fail. Service tests use explicit in-memory DAO doubles and real temporary files; they do not prove MySQL connectivity.
+The script compiles production and test sources, runs 52 assertion-based regression checks, and runs five real DAO configuration-failure checks when `DB_PASSWORD` is unset. A failed assertion makes the script fail. Service tests use explicit in-memory DAO doubles and real temporary files; they do not prove MySQL connectivity.
 
-For database integration, see [TESTING.md](docs/TESTING.md). The integration runner only accepts the dedicated `forenx_ce4_test` database and checks login, approval, cases, evidence, custody, hashing, reporting, and audit persistence. Live MySQL validation is pending until credentials are configured.
+For database integration, see [TESTING.md](docs/TESTING.md). The integration runner only accepts the dedicated `forenx_ce4_test` database and checks login, approval, cases, evidence, custody, hashing, reporting, and audit persistence. The full workflow has passed against a temporary MySQL instance; see [MySQL test evidence](docs/mysql-test-evidence.txt). Your normal database connection still requires local credentials.
 
-Older `*Test.java` classes under `src/` are manual demonstrations, not the automated suite. Some need an authenticated session and existing records. Use `tests/` and `scripts/check.ps1` for repeatable verification.
+Service demos that need authentication now live under `tests/` and use `testsupport.TestSession` to log in to a disposable test database. The isolated MySQL runner executes all five of them. Other older `*Test.java` classes under `src/` remain manual demonstrations; use `scripts/check.ps1` for regression testing.
 
 ## Troubleshooting
 

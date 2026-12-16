@@ -21,7 +21,7 @@ The circular does not mandate a graphical or web frontend. This submission remai
 1. Read the relevant source and explain the workflow without relying on this guide verbatim.
 2. Import the development database and configure `DB_PASSWORD` (optional `DB_URL`/`DB_USER`).
 3. Run the isolated MySQL integration workflow in `TESTING.md`; record its actual outcome.
-4. Run `./scripts/check.ps1` and review the output. Current captured results cover Java regression and missing-configuration paths, not a successful live MySQL session.
+4. Run `./scripts/check.ps1` and review the output. Captured results cover Java regressions, missing-configuration paths, and a successful isolated MySQL workflow, including audit preservation and deletion rollback.
 5. Start the application using `./scripts/run.ps1`. Keep the console and project documentation ready.
 
 ## Suggested 6-8 minute demonstration
@@ -36,7 +36,7 @@ The circular does not mandate a graphical or web frontend. This submission remai
 8. Show dashboard option 6 for stream-based grouped statistics and option 5 for administrator audit logs.
 9. Demonstrate one negative case, such as a missing file, and explain a role restriction. Logout and restart for a different user's session if needed.
 
-Avoid attempting deletion of a case referenced by evidence or audit rows; MySQL foreign keys intentionally restrict it. Closing the case preserves its history.
+For deletion, create an empty case and then delete it as administrator: its audit entries remain and record the original case ID/title. Attempting to delete a case with evidence is rejected; close that case instead.
 
 ## Questions to practise
 

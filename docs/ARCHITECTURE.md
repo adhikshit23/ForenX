@@ -36,7 +36,7 @@ flowchart LR
 
 Registration validates input, hashes a password, and inserts a pending user. Login retrieves that user and verifies approval and password hash before setting the session. An unsuccessful sign-in clears any earlier session.
 
-Evidence registration validates input, copies the source into `storage/`, computes the copied file's hash, then stores its metadata. If saving fails, the service attempts to remove only the copy it just made. Verification compares the current hash with the recorded hash and persists `INTEGRITY_COMPROMISED` on mismatch. A failed status update is surfaced explicitly.
+Evidence registration validates input, copies the source into `storage/`, computes the copied file's hash, then stores its metadata. The service removes its new copy only when a failure occurs before the insert or the DAO explicitly rejects the insert. If the insert throws, its outcome may be uncertain: the copy is retained and the error reports its path for reconciliation. This also protects evidence when a write succeeds but closing the JDBC resource fails. Verification compares the current hash with the recorded hash and persists `INTEGRITY_COMPROMISED` on mismatch. A failed status update is surfaced explicitly.
 
 A report reads a case, its evidence, and custody records, then writes a uniquely named text file. Permission enforcement occurs in `ReportGenerator` as well as the menu. A database failure propagates instead of silently producing a report with missing records.
 
@@ -55,9 +55,9 @@ The application is intentionally sequential. There is one console interaction an
 
 ## Limits to explain accurately
 
-- Tests with DAO doubles verify Java logic, not MySQL SQL execution. Run the separate integration suite before demonstration.
+- Tests with DAO doubles verify Java logic, not MySQL SQL execution. The separate integration suite has now passed against a temporary real MySQL instance.
 - Audit writes are separate from business writes. An audit failure prints a warning; the earlier operation may already have succeeded.
 - File copying and SQL inserts are not one distributed transaction. Cleanup is best effort; interrupted processes or uncertain network outcomes require reconciliation.
-- Case deletion can be blocked by linked evidence/audit foreign keys. Closing a case retains its evidence and history.
+- Case deletion locks the case row, rejects linked evidence, annotates audit descriptions with the original ID/title, clears their case reference, and deletes the case in one transaction. Any failure rolls back these changes. Audit entries are never deleted by this operation; cases with evidence must be closed instead.
 - SHA-256 password hashing is unsalted; it is not a production password-storage design. Evidence storage is not encrypted.
 - Services enforce session permissions; the DAO layer is an internal persistence layer, not a public authorization API.

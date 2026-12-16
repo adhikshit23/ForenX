@@ -25,7 +25,7 @@ public class MySqlIntegrationTests {
         if (url == null || !url.matches("jdbc:mysql://[^/]+/forenx_ce4_test(?:\\?.*)?")) {
             throw new IllegalStateException(
                     "Select DB_URL=jdbc:mysql://localhost:3306/forenx_ce4_test and import the"
-                        + " schema first.");
+                            + " schema first.");
         }
         try (Connection connection = DatabaseConnection.getConnection()) {
             if (!"forenx_ce4_test".equals(connection.getCatalog()))
@@ -45,6 +45,8 @@ public class MySqlIntegrationTests {
         Evidence stored = null;
         String report = null;
         boolean createdCase = false;
+        final int emptyCaseId = caseId + 1;
+        boolean createdEmptyCase = false;
         try {
             RegressionTests.check(users.insertUser(admin), "MySQL inserts administrator");
             RegressionTests.check(
@@ -125,6 +127,68 @@ public class MySqlIntegrationTests {
                     DataAccessException.class,
                     () -> cases.deleteCase(caseId, "ADMIN"),
                     "linked evidence prevents destructive case deletion");
+            RegressionTests.check(
+                    AuditService.getAuditLogs().stream()
+                            .anyMatch(log ->
+                                    log.getUserId() == admin.getUserId()
+                                            && java.util.Objects.equals(log.getCaseId(), caseId)),
+                    "blocked deletion preserves linked audit references");
+            createdEmptyCase =
+                    cases.createCase(RegressionTests.caseRecord(emptyCaseId, "Empty audited case"));
+            RegressionTests.check(createdEmptyCase, "create empty audited case");
+            AuditService.logActivity(
+                    admin.getUserId(),
+                    "Created empty case",
+                    "CASE_CREATE",
+                    emptyCaseId,
+                    null,
+                    "SUCCESS");
+            String trigger = "ce4_reject_delete_" + suffix;
+            try (Connection connection = DatabaseConnection.getConnection();
+                    Statement statement = connection.createStatement()) {
+                statement.execute(
+                        "CREATE TRIGGER "
+                                + trigger
+                                + " BEFORE DELETE ON investigation_cases FOR EACH ROW SIGNAL"
+                                + " SQLSTATE '45000' SET MESSAGE_TEXT = 'Injected deletion"
+                                + " failure'");
+                try {
+                    RegressionTests.expect(
+                            DataAccessException.class,
+                            () -> cases.deleteCase(emptyCaseId, "ADMIN"),
+                            "database failure during deletion is reported");
+                    RegressionTests.check(
+                            cases.searchCaseById(emptyCaseId) != null, "failed delete keeps case");
+                    RegressionTests.check(
+                            AuditService.getAuditLogs().stream()
+                                    .anyMatch(log ->
+                                            java.util.Objects.equals(log.getCaseId(), emptyCaseId)
+                                                    && "Created empty case"
+                                                            .equals(log.getActivityDescription())),
+                            "failed delete rolls back audit changes");
+                } finally {
+                    statement.execute("DROP TRIGGER " + trigger);
+                }
+            }
+            RegressionTests.check(
+                    cases.deleteCase(emptyCaseId, "ADMIN"),
+                    "empty case with audit history can be deleted");
+            createdEmptyCase = false;
+            RegressionTests.check(
+                    cases.searchCaseById(emptyCaseId) == null, "deleted case no longer returned");
+            RegressionTests.check(
+                    AuditService.getAuditLogs().stream()
+                            .anyMatch(log ->
+                                    log.getUserId() == admin.getUserId()
+                                            && log.getCaseId() == null
+                                            && log.getActivityDescription()
+                                                    .contains(
+                                                            "[Deleted case "
+                                                                    + emptyCaseId
+                                                                    + ": Empty audited case]")),
+                    "audit record retains deleted case ID and title");
+            RegressionTests.check(
+                    !cases.deleteCase(emptyCaseId, "ADMIN"), "repeat deletion returns false");
             System.out.println("PASS: MySQL integration workflow");
         } finally {
             Login.logout();
@@ -146,6 +210,11 @@ public class MySqlIntegrationTests {
                             connection,
                             "DELETE FROM investigation_cases WHERE case_id = ?",
                             caseId);
+                if (createdEmptyCase)
+                    execute(
+                            connection,
+                            "DELETE FROM investigation_cases WHERE case_id = ?",
+                            emptyCaseId);
                 if (applicant != null)
                     execute(
                             connection,

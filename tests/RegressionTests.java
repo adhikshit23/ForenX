@@ -243,9 +243,32 @@ public class RegressionTests {
                 "JDBC failure during registration propagates");
         try (var paths = Files.list(storage)) {
             check(
-                    paths.count() == before && Files.exists(source),
-                    "exception cleanup preserves source and prior evidence");
+                    paths.count() == before + 1 && Files.exists(source),
+                    "uncertain insert retains evidence copy and source");
         }
+        Evidence[] committed = new Evidence[1];
+        EvidenceDAO committedThenFailed =
+                new EvidenceDAO() {
+                    public boolean insertEvidence(Evidence row) {
+                        row.setEvidenceId(123);
+                        committed[0] = row;
+                        throw new DataAccessException(
+                                "Close failed after commit", new IOException("connection lost"));
+                    }
+                };
+        EvidenceService uncertain = new EvidenceService(committedThenFailed, files, hashing);
+        expect(
+                DataAccessException.class,
+                () ->
+                        uncertain.registerEvidence(
+                                1, "Committed", "", "Document", source.toString(), "User"),
+                "post-commit exception is reported as uncertain");
+        check(
+                Files.exists(Path.of(committed[0].getFilePath())),
+                "post-commit exception cannot delete registered evidence");
+        check(
+                Files.readString(Path.of(committed[0].getFilePath())).equals("abc"),
+                "retained evidence bytes are unchanged");
         session("INVESTIGATOR");
         expect(
                 SecurityException.class,

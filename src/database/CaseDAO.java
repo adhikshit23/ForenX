@@ -125,21 +125,65 @@ public class CaseDAO {
         }
     }
 
-    // 6. Delete case
+    // Delete an empty case atomically while retaining the original ID in audit text.
+    // Locking the parent prevents concurrent foreign-key inserts while we check/delete it.
     public boolean deleteCase(int caseId) {
-
-        String sql = "DELETE FROM investigation_cases WHERE case_id = ?";
-
-        try (Connection conn = DatabaseConnection.getConnection();
-                PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setInt(1, caseId);
-
-            return ps.executeUpdate() > 0;
-
+        try (Connection conn = DatabaseConnection.getConnection()) {
+            conn.setAutoCommit(false);
+            try {
+                String title;
+                try (PreparedStatement lock =
+                        conn.prepareStatement(
+                                "SELECT title FROM investigation_cases WHERE case_id = ? FOR"
+                                    + " UPDATE")) {
+                    lock.setInt(1, caseId);
+                    try (ResultSet row = lock.executeQuery()) {
+                        if (!row.next()) {
+                            conn.rollback();
+                            return false;
+                        }
+                        title = row.getString("title");
+                    }
+                }
+                try (PreparedStatement linked =
+                        conn.prepareStatement(
+                                "SELECT evidence_id FROM evidence WHERE case_id = ? LIMIT 1")) {
+                    linked.setInt(1, caseId);
+                    try (ResultSet rows = linked.executeQuery()) {
+                        if (rows.next()) {
+                            throw new SQLException(
+                                    "Case contains evidence. Close it instead of deleting it.");
+                        }
+                    }
+                }
+                try (PreparedStatement audit =
+                        conn.prepareStatement(
+                                "UPDATE audit_logs SET activity_description ="
+                                    + " CONCAT(COALESCE(activity_description, ''), ?), case_id ="
+                                    + " NULL WHERE case_id = ?")) {
+                    audit.setString(1, " [Deleted case " + caseId + ": " + title + "]");
+                    audit.setInt(2, caseId);
+                    audit.executeUpdate();
+                }
+                try (PreparedStatement delete =
+                        conn.prepareStatement(
+                                "DELETE FROM investigation_cases WHERE case_id = ?")) {
+                    delete.setInt(1, caseId);
+                    if (delete.executeUpdate() != 1)
+                        throw new SQLException("Case was not deleted.");
+                }
+                conn.commit();
+                return true;
+            } catch (SQLException | RuntimeException e) {
+                try {
+                    conn.rollback();
+                } catch (SQLException rollbackError) {
+                    e.addSuppressed(rollbackError);
+                }
+                throw e;
+            }
         } catch (SQLException e) {
-            throw new DataAccessException(
-                    "Case deletion failed (linked evidence or audit records must be retained)", e);
+            throw new DataAccessException("Case deletion failed", e);
         }
     }
 

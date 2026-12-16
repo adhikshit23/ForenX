@@ -1,0 +1,130 @@
+Actual isolated MySQL integration run
+Database: forenx_ce4_test (temporary instance)
+
+RUN MySqlIntegrationTests
+PASS MySQL inserts administrator
+PASS approved user signs in through JDBC
+User registered successfully. User ID: 6
+PASS pending user cannot sign in
+PASS administrator signs in again
+User approved successfully.
+PASS approval enables login
+PASS MySQL creates case
+PASS MySQL rejects duplicate case
+PASS MySQL updates case
+PASS MySQL updates status
+PASS JDBC returns generated evidence key
+PASS MySQL persists custody event
+PASS investigator verification denied
+PASS stored file verifies through JDBC
+PASS modified file fails verification
+PASS compromised status persists
+PASS export includes persisted custody
+Audit log saved successfully. Log ID: 13
+PASS audit entry persisted
+PASS linked evidence prevents destructive case deletion
+PASS blocked deletion preserves linked audit references
+PASS create empty audited case
+Audit log saved successfully. Log ID: 14
+PASS database failure during deletion is reported
+PASS failed delete keeps case
+PASS failed delete rolls back audit changes
+PASS empty case with audit history can be deleted
+PASS deleted case no longer returned
+PASS audit record retains deleted case ID and title
+PASS repeat deletion returns false
+PASS: MySQL integration workflow
+
+
+Exit: 0
+
+RUN CustodyModuleTest
+Custody Records Created Successfully!
+Evidence ID: 1
+Total Events: 4
+-------------------------
+Action: Evidence Transfer
+From: Test Investigator
+To: Forensic Expert
+Remarks: Testing custody database integration
+Time: 2026-11-26T17:36:38
+-------------------------
+Action: transfer
+From: project_admin
+To: forensic_expert
+Remarks: Evidence transferred for forensic examination
+Time: 2026-11-27T03:22:36
+-------------------------
+Action: EVIDENCE_RECEIVED
+From: System
+To: Investigator1
+Remarks: Evidence initially registered.
+Time: 2026-12-16T22:40:21
+-------------------------
+Action: EVIDENCE_TRANSFERRED
+From: Investigator1
+To: ForensicOfficer1
+Remarks: Evidence transferred for examination.
+Time: 2026-12-16T22:40:21
+
+
+Exit: 0
+
+RUN services.CustodyServiceTest
+Custody History Exists: true
+Total Custody Events: 4
+
+
+Exit: 0
+
+RUN EvidenceModuleTest
+Evidence Registered Successfully!
+Evidence ID: 3
+Evidence Name: Mobile Phone
+SHA-256 Hash: acfab3a2eb439e09e4998460fc2866b29df2d4a843dfbe15a722821cd75fa636
+Integrity Verified: true
+
+
+Exit: 0
+
+RUN EvidenceMenuTest
+
+================================
+     EVIDENCE MANAGEMENT
+================================
+1. Register New Evidence
+2. View All Evidence
+3. Search Evidence
+4. Verify Evidence Integrity
+5. Record Custody Transfer
+6. View Custody History
+7. View Unique Evidence Types
+8. View Unique Evidence Types (Insertion Order)
+0. Exit
+================================
+Enter your choice: Exiting Evidence Management...
+
+
+Exit: 0
+
+RUN services.AuditServiceTest
+--- INSERT AUDIT LOG ---
+Audit log saved successfully. Log ID: 15
+
+--- FETCH AUDIT LOGS ---
+AuditLog{logId=15, userId=4, activityDescription='Testing audit log database integration', activityType='TEST', timestamp=2026-12-16T22:40:23, caseId=1001, evidenceId=1, outcome='SUCCESS'}
+AuditLog{logId=12, userId=4, activityDescription='User logged out of the system', activityType='LOGOUT', timestamp=2026-11-27T03:26:01, caseId=null, evidenceId=null, outcome='SUCCESS'}
+AuditLog{logId=11, userId=4, activityDescription='User logged into the system', activityType='LOGIN', timestamp=2026-11-27T03:25:36, caseId=null, evidenceId=null, outcome='SUCCESS'}
+AuditLog{logId=10, userId=4, activityDescription='User logged out of the system', activityType='LOGOUT', timestamp=2026-11-27T03:24:52, caseId=null, evidenceId=null, outcome='SUCCESS'}
+AuditLog{logId=9, userId=4, activityDescription='Verified digital evidence integrity', activityType='EVIDENCE_VERIFY', timestamp=2026-11-27T03:23:34, caseId=null, evidenceId=1, outcome='SUCCESS'}
+AuditLog{logId=8, userId=4, activityDescription='Recorded evidence custody transfer', activityType='CUSTODY_TRANSFER', timestamp=2026-11-27T03:22:36, caseId=null, evidenceId=1, outcome='SUCCESS'}
+AuditLog{logId=7, userId=4, activityDescription='User logged into the system', activityType='LOGIN', timestamp=2026-11-27T03:20:44, caseId=null, evidenceId=null, outcome='SUCCESS'}
+AuditLog{logId=6, userId=3, activityDescription='User logged out of the system', activityType='LOGOUT', timestamp=2026-11-27T03:19:14, caseId=null, evidenceId=null, outcome='SUCCESS'}
+AuditLog{logId=5, userId=3, activityDescription='Created a new investigation case', activityType='CASE_CREATE', timestamp=2026-11-27T03:10:01, caseId=65, evidenceId=null, outcome='SUCCESS'}
+AuditLog{logId=4, userId=3, activityDescription='User logged into the system', activityType='LOGIN', timestamp=2026-11-27T03:08:46, caseId=null, evidenceId=null, outcome='SUCCESS'}
+AuditLog{logId=3, userId=3, activityDescription='User logged out of the system', activityType='LOGOUT', timestamp=2026-11-27T03:02:59, caseId=null, evidenceId=null, outcome='SUCCESS'}
+AuditLog{logId=2, userId=3, activityDescription='User logged into the system', activityType='LOGIN', timestamp=2026-11-27T03:02:46, caseId=null, evidenceId=null, outcome='SUCCESS'}
+AuditLog{logId=1, userId=1, activityDescription='Testing audit log database integration', activityType='TEST', timestamp=2026-11-26T18:29:32, caseId=1001, evidenceId=1, outcome='SUCCESS'}
+
+
+Exit: 0

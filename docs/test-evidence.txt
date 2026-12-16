@@ -30,7 +30,10 @@ PASS tampering is detected and persisted
 PASS failed insert is reported
 PASS failed insert removes only its new copy
 PASS JDBC failure during registration propagates
-PASS exception cleanup preserves source and prior evidence
+PASS uncertain insert retains evidence copy and source
+PASS post-commit exception is reported as uncertain
+PASS post-commit exception cannot delete registered evidence
+PASS retained evidence bytes are unchanged
 PASS unauthorized verification denied at service boundary
 PASS HashSet deduplicates evidence types
 PASS LinkedHashSet preserves encounter order
@@ -47,18 +50,10 @@ PASS repeated report exports do not overwrite
 PASS missing case does not create a report
 PASS forensic expert can generate report
 PASS forensic expert cannot record transfers
-PASS: 49 regression checks
+PASS: 52 regression checks
 PASS case DAO exposes configuration failure
 PASS evidence DAO exposes configuration failure
 PASS custody DAO exposes configuration failure
 PASS audit DAO exposes configuration failure
 PASS user DAO exposes configuration failure
 PASS: 5 database configuration failure checks
-
-PASS CLI smoke: Input closed
-PASS CLI smoke: Login failed
-PASS CLI smoke: Database password is missing
-PASS integration runner refuses an unconfigured target database
-PASS documentation relative links
-
-Live MySQL success-path integration: NOT RUN (DB_PASSWORD unavailable).

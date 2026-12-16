@@ -14,9 +14,22 @@ Coverage: pending registration, invalid credentials, session clearing, role enfo
 
 When `DB_PASSWORD` is unset, the runner also verifies that five real DAO failure paths expose the missing configuration instead of returning empty data.
 
-See [test-evidence.txt](test-evidence.txt) for the captured execution. Live MySQL success paths have not yet been executed in this environment because a database password is not configured.
+See [test-evidence.txt](test-evidence.txt) for the captured execution. Real MySQL success paths and all five authenticated legacy entry points have also passed; see [mysql-test-evidence.txt](mysql-test-evidence.txt). The server used was a temporary isolated instance, not the normal application database.
 
-## Isolated MySQL integration
+## Automatic temporary MySQL instance (Windows)
+
+With Python 3 and MySQL server/client binaries installed:
+
+```powershell
+./scripts/check.ps1
+python scripts/test-isolated-mysql.py
+```
+
+Use `--mysql-bin "C:\path\to\MySQL\bin"` if MySQL is installed elsewhere. The runner initializes a new temporary data directory, binds a separate local port, uses a random database password only in child-process environments, imports the sample schema, and runs the integration suite plus five legacy entry points. It stops its own server and removes its temporary files afterwards. It does not stop, reconfigure, or access the installed MySQL service. Python is a test-runner dependency only; the application remains Java.
+
+The database tests cover normal operations, rejected deletion of linked evidence, successful deletion of an empty audited case, and transaction rollback after an injected deletion failure. The temporary root account can create/drop the test trigger used for fault injection.
+
+## Manually configured MySQL integration
 
 Use a separate development database. The integration runner refuses the normal application database.
 
@@ -41,9 +54,23 @@ $env:DB_PASSWORD = [System.Net.NetworkCredential]::new('', $secret).Password
 ./scripts/check.ps1 -Integration
 ```
 
-The integration test creates unique fixture users, a case, evidence, and custody entries. It checks database login and approval, updates, generated keys, role denial, hash verification, tamper status persistence, reports, audit retrieval, and foreign-key protection. Its `finally` block removes only its own rows/files. If the database disconnects during cleanup, fixture rows may remain; use the disposable database accordingly.
+The integration test creates unique fixture users, a case, evidence, and custody entries. It checks database login and approval, updates, generated keys, role denial, hash verification, tamper status persistence, reports, audit retrieval, evidence protection, deletion with audit preservation, and rollback. The test user needs CREATE TRIGGER privileges in this disposable database for the rollback check. Its `finally` block removes only its own rows/files. If the database disconnects during cleanup, fixture rows may remain; use the disposable database accordingly.
 
 Restore `DB_URL` to `jdbc:mysql://localhost:3306/digital_evidence_db` before launching the normal application. Remove `DB_PASSWORD` from the terminal environment when finished if it is no longer needed.
+
+## Authenticated legacy entry points
+
+`CustodyModuleTest`, `services.CustodyServiceTest`, `EvidenceModuleTest`, `EvidenceMenuTest`, and `services.AuditServiceTest` have moved from `src/` to `tests/`. Their class names are unchanged. They now establish a real authenticated session and always log out. They refuse to run against a database other than `forenx_ce4_test`.
+
+The automatic runner configures the sample administrator for these programs. To run them manually, compile with `scripts/check.ps1`, configure the disposable database above, and set `FORENX_TEST_USERNAME` and `FORENX_TEST_PASSWORD` to an approved administrator from that database. For example:
+
+```powershell
+java -cp "lib/*;out" CustodyModuleTest
+java -cp "lib/*;out" services.CustodyServiceTest
+java -cp "lib/*;out" EvidenceModuleTest
+```
+
+These legacy demonstrations insert sample data in the test database. Use the automatic runner if you want disposable files and database data cleaned up together.
 
 ## Manual demonstration checks
 

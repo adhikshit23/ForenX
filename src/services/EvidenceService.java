@@ -67,6 +67,7 @@ public class EvidenceService {
         // Copy original file into project storage
         String storedFilePath = fileHelper.storeFile(sourceFilePath);
 
+        boolean insertAttempted = false;
         try {
             // Generate SHA-256 hash
             String sha256Hash = hashService.generateHash(storedFilePath);
@@ -96,15 +97,25 @@ public class EvidenceService {
                             "ACTIVE");
 
             // Save evidence in MySQL
+            insertAttempted = true;
             boolean saved = evidenceDAO.insertEvidence(evidence);
 
             if (!saved) {
+                insertAttempted = false; // Explicit rejection: no row was inserted.
                 throw new IOException("Failed to save evidence in database.");
             }
 
             return evidence;
         } catch (IOException | NoSuchAlgorithmException | RuntimeException e) {
-            // Roll back only the new copy; never delete the source evidence.
+            if (insertAttempted) {
+                // An exception after INSERT may mean the commit succeeded. Keep the bytes.
+                throw new exceptions.DataAccessException(
+                        "Evidence save outcome is uncertain. Copy retained at "
+                                + storedFilePath
+                                + ". Check the database before retrying; do not delete this copy.",
+                        e);
+            }
+            // Only a pre-insert failure or an explicit rejection permits deletion.
             try {
                 java.nio.file.Files.deleteIfExists(java.nio.file.Path.of(storedFilePath));
             } catch (IOException cleanupError) {
