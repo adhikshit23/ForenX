@@ -12,6 +12,7 @@ ForenX is a Java console application for managing investigation cases, digital e
 - **Chain of custody:** record transfers with sender, recipient, action, remarks, and timestamp; view an evidence item's custody history.
 - **User management:** authenticate approved users and let administrators approve or reject pending registrations.
 - **Investigation reports:** export case details, evidence records, and custody history to text files in `generated_reports/`.
+- **Investigation summary:** group cases by status and evidence by type, with a count of flagged records using Java streams and maps.
 - **Audit logging:** record activities such as login, case changes, evidence registration, verification, and custody transfers in MySQL.
 
 ## Technology
@@ -90,7 +91,14 @@ The connection defaults in [DatabaseConnection.java](src/database/DatabaseConnec
 | User | `root` |
 | Password | Read from `DB_PASSWORD` |
 
-To use a different host, port, database, or user, edit that file and recompile. An unset or blank `DB_PASSWORD` is rejected.
+To use a different connection, set `DB_URL` and `DB_USER` before launching Java:
+
+```powershell
+$env:DB_URL = "jdbc:mysql://localhost:3306/digital_evidence_db"
+$env:DB_USER = "root"
+```
+
+These are optional; the defaults above are used when they are absent. An unset or blank `DB_PASSWORD` is rejected. JDBC connection and socket timeouts prevent indefinite network waits.
 
 ### 5. Compile and launch
 
@@ -100,6 +108,8 @@ $sources = Get-ChildItem -Path src -Recurse -Filter *.java | ForEach-Object { $_
 javac -cp "lib/*" -d out $sources
 java -cp "lib/*;out" Main
 ```
+
+You can also compile and launch with `./scripts/run.ps1`.
 
 Keep launching the application from the repository root so evidence and report directories resolve consistently. On Linux or macOS, the Java classpath separator is `:` instead of `;`; the source-discovery command above is PowerShell-specific.
 
@@ -131,6 +141,8 @@ After login, the dashboard provides:
 2. Evidence Management
 3. User Registration
 4. User Management (Admin Only)
+5. Audit Logs (Admin Only)
+6. Investigation Summary
 0. Logout
 ```
 
@@ -152,7 +164,7 @@ New users are registered from the dashboard after login. Registrations start as 
 | `INVESTIGATOR` | View, create, and update cases; add and view evidence; record transfers and view custody history |
 | `FORENSIC_EXPERT` | View cases and evidence; verify evidence integrity; view custody history; generate reports |
 
-Permissions are defined in [AccessControl.java](src/security/AccessControl.java). The current case-report menu checks `VIEW_CASE`, so investigators can also generate case reports.
+Permissions are defined in [AccessControl.java](src/security/AccessControl.java) and checked by both menus and service operations. Case reports require `GENERATE_REPORT` (administrator or forensic expert). Case deletion is restricted by existing database foreign keys when evidence or audit records reference the case; close such cases to retain their history.
 
 ## Project structure
 
@@ -182,21 +194,17 @@ The database contains five related tables: `users`, `investigation_cases`, `evid
 
 ## Verification
 
-After compiling, run the database-independent permission demonstration:
+Run the automated suite from PowerShell:
 
 ```powershell
-java -cp "lib/*;out" security.AccessControlTest
+./scripts/check.ps1
 ```
 
-It prints expected permission outcomes, including `true` for administrator case deletion and `false` for investigator case deletion. It is a console check, not an assertion-based test suite.
+The script compiles production and test sources, runs 49 assertion-based regression checks, and runs five real DAO configuration-failure checks when `DB_PASSWORD` is unset. A failed assertion makes the script fail. Service tests use explicit in-memory DAO doubles and real temporary files; they do not prove MySQL connectivity.
 
-To check your configured database connection:
+For database integration, see [TESTING.md](docs/TESTING.md). The integration runner only accepts the dedicated `forenx_ce4_test` database and checks login, approval, cases, evidence, custody, hashing, reporting, and audit persistence. Live MySQL validation is pending until credentials are configured.
 
-```powershell
-java -cp "lib/*;out" database.DatabaseTest
-```
-
-Other `*Test.java` classes are manual module/integration checks. Some insert records or require existing case and evidence IDs; inspect them before running them against your database.
+Older `*Test.java` classes under `src/` are manual demonstrations, not the automated suite. Some need an authenticated session and existing records. Use `tests/` and `scripts/check.ps1` for repeatable verification.
 
 ## Troubleshooting
 
@@ -213,5 +221,7 @@ Other `*Test.java` classes are manual module/integration checks. Some insert rec
 ## Implementation notes
 
 This project demonstrates Java, JDBC, database relationships, file handling, and access control. Passwords currently use unsalted SHA-256, and evidence files are stored without encryption. File hashing detects changes relative to the recorded hash; it does not encrypt evidence or make the database and audit trail immutable.
+
+See the [CE4 assessment guide](docs/CE4_GUIDE.md), [architecture](docs/ARCHITECTURE.md), [test evidence](docs/test-evidence.txt), and [individual contribution worksheet](docs/CONTRIBUTIONS.md).
 
 Further project documentation is available in the [project report](docs/Project_Report.md) and [setup notes](docs/README.md).

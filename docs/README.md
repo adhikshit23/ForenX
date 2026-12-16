@@ -1,5 +1,7 @@
 # Digital Evidence Management System
 
+For current setup, permissions, and test commands, see the [root README](../README.md), [testing guide](TESTING.md), and [CE4 guide](CE4_GUIDE.md).
+
 ## 1. Project Overview
 
 The Digital Evidence Management System is a Java-based application designed to manage digital evidence during criminal investigations.
