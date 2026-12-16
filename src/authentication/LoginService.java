@@ -1,21 +1,23 @@
-
 package authentication;
 
 import database.UserDAO;
-import java.sql.SQLException;
+
 import models.User;
+
 import security.PasswordManager;
+
+import java.sql.SQLException;
 
 public class LoginService {
 
     private static final UserDAO userDAO = new UserDAO();
 
     // Authenticate user using database
-    public static boolean login(String username, String password)
-            throws SQLException {
+    public static boolean login(String username, String password) throws SQLException {
 
-        if (username == null || password == null
-                || username.isBlank() || password.isBlank()) {
+        Login.logout(); // A failed sign-in must not leave an earlier session active.
+
+        if (username == null || password == null || username.isBlank() || password.isBlank()) {
             return false;
         }
 
@@ -29,8 +31,7 @@ public class LoginService {
             return false;
         }
 
-        if (!PasswordManager.verifyPassword(
-                password, user.getPassword())) {
+        if (!PasswordManager.verifyPassword(password, user.getPassword())) {
             return false;
         }
 

@@ -2,23 +2,37 @@ package utilities;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-// import java.nio.file.StandardCopyOption;
 import java.util.UUID;
 
 public class FileHelper {
+    private final Path storageDirectory;
+
+    public FileHelper() {
+        this(Paths.get("storage"));
+    }
+
+    public FileHelper(Path storageDirectory) {
+        this.storageDirectory = storageDirectory.toAbsolutePath().normalize();
+    }
 
     // Check whether a file exists
     public boolean fileExists(String filePath) {
 
-        return Files.exists(Paths.get(filePath))
-                && Files.isRegularFile(Paths.get(filePath));
+        if (filePath == null || filePath.isBlank()) return false;
+        try {
+            return Files.isRegularFile(Paths.get(filePath));
+        } catch (InvalidPathException e) {
+            return false;
+        }
     }
 
     // Store an evidence file
     public String storeFile(String sourcePath) throws IOException {
 
+        if (!fileExists(sourcePath)) throw new IOException("Source evidence file does not exist.");
         Path source = Paths.get(sourcePath).toAbsolutePath().normalize();
 
         if (!Files.isRegularFile(source)) {
@@ -26,7 +40,6 @@ public class FileHelper {
         }
 
         // Create storage directory
-        Path storageDirectory = Paths.get("storage");
 
         Files.createDirectories(storageDirectory);
 

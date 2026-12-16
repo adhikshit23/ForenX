@@ -4,6 +4,14 @@ import java.util.Locale;
 
 public class AccessControl {
 
+    public static void require(String action) {
+        models.User user = authentication.Login.getCurrentUser();
+        if (user == null || !"APPROVED".equalsIgnoreCase(user.getStatus())) {
+            throw new SecurityException("Please sign in with an approved account.");
+        }
+        checkPermission(user.getRole(), action);
+    }
+
     public static boolean hasPermission(String role, String action) {
 
         if (role == null || action == null) {
@@ -14,7 +22,6 @@ public class AccessControl {
         action = action.trim().toUpperCase(Locale.ROOT);
 
         switch (role) {
-
             case "ADMIN":
                 return true;
 
@@ -57,10 +64,10 @@ public class AccessControl {
 
         if (!hasPermission(role, action)) {
             throw new SecurityException(
-                    "Access denied. Role '" + role
+                    "Access denied. Role '"
+                            + role
                             + "' does not have permission to perform: "
-                            + action
-            );
+                            + action);
         }
     }
 }

@@ -1,5 +1,6 @@
-
 package database;
+
+import exceptions.DataAccessException;
 
 import models.Evidence;
 
@@ -13,15 +14,16 @@ public class EvidenceDAO {
     // 1. Insert new evidence into database
     public boolean insertEvidence(Evidence evidence) {
 
-        String sql = "INSERT INTO evidence "
-                + "(case_id, evidence_name, description, evidence_type, "
-                + "original_file_name, stored_file_name, file_path, "
-                + "file_size, sha256_hash, submitted_by, submitted_at, status) "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        String sql =
+                "INSERT INTO evidence "
+                        + "(case_id, evidence_name, description, evidence_type, "
+                        + "original_file_name, stored_file_name, file_path, "
+                        + "file_size, sha256_hash, submitted_by, submitted_at, status) "
+                        + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
         try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(
-                     sql, Statement.RETURN_GENERATED_KEYS)) {
+                PreparedStatement ps =
+                        conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
 
             ps.setInt(1, evidence.getCaseId());
             ps.setString(2, evidence.getEvidenceName());
@@ -48,7 +50,7 @@ public class EvidenceDAO {
             }
 
         } catch (SQLException e) {
-            System.err.println("Evidence Insert Error: " + e.getMessage());
+            throw new DataAccessException("Evidence Insert Error", e);
         }
 
         return false;
@@ -62,15 +64,15 @@ public class EvidenceDAO {
         String sql = "SELECT * FROM evidence ORDER BY submitted_at DESC";
 
         try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+                PreparedStatement ps = conn.prepareStatement(sql);
+                ResultSet rs = ps.executeQuery()) {
 
             while (rs.next()) {
                 list.add(mapRowToEvidence(rs));
             }
 
         } catch (SQLException e) {
-            System.err.println("Evidence Fetch Error: " + e.getMessage());
+            throw new DataAccessException("Evidence Fetch Error", e);
         }
 
         return list;
@@ -82,7 +84,7 @@ public class EvidenceDAO {
         String sql = "SELECT * FROM evidence WHERE evidence_id = ?";
 
         try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
 
             ps.setInt(1, evidenceId);
 
@@ -93,7 +95,7 @@ public class EvidenceDAO {
             }
 
         } catch (SQLException e) {
-            System.err.println("Evidence Search Error: " + e.getMessage());
+            throw new DataAccessException("Evidence Search Error", e);
         }
 
         return null;
@@ -107,7 +109,7 @@ public class EvidenceDAO {
         String sql = "SELECT * FROM evidence WHERE case_id = ?";
 
         try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
 
             ps.setInt(1, caseId);
 
@@ -118,7 +120,7 @@ public class EvidenceDAO {
             }
 
         } catch (SQLException e) {
-            System.err.println("Evidence Case Search Error: " + e.getMessage());
+            throw new DataAccessException("Evidence Case Search Error", e);
         }
 
         return list;
@@ -132,7 +134,7 @@ public class EvidenceDAO {
         String sql = "SELECT * FROM evidence WHERE evidence_name LIKE ?";
 
         try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
 
             ps.setString(1, "%" + keyword + "%");
 
@@ -143,7 +145,7 @@ public class EvidenceDAO {
             }
 
         } catch (SQLException e) {
-            System.err.println("Evidence Keyword Search Error: " + e.getMessage());
+            throw new DataAccessException("Evidence Keyword Search Error", e);
         }
 
         return list;
@@ -155,7 +157,7 @@ public class EvidenceDAO {
         String sql = "UPDATE evidence SET status = ? WHERE evidence_id = ?";
 
         try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
 
             ps.setString(1, status);
             ps.setInt(2, evidenceId);
@@ -163,8 +165,7 @@ public class EvidenceDAO {
             return ps.executeUpdate() > 0;
 
         } catch (SQLException e) {
-            System.err.println("Evidence Status Update Error: " + e.getMessage());
-            return false;
+            throw new DataAccessException("Evidence Status Update Error", e);
         }
     }
 
@@ -173,9 +174,7 @@ public class EvidenceDAO {
 
         Timestamp timestamp = rs.getTimestamp("submitted_at");
 
-        LocalDateTime submittedAt = timestamp != null
-                ? timestamp.toLocalDateTime()
-                : null;
+        LocalDateTime submittedAt = timestamp != null ? timestamp.toLocalDateTime() : null;
 
         return new Evidence(
                 rs.getInt("evidence_id"),
@@ -190,7 +189,6 @@ public class EvidenceDAO {
                 rs.getString("sha256_hash"),
                 rs.getString("submitted_by"),
                 submittedAt,
-                rs.getString("status")
-        );
+                rs.getString("status"));
     }
 }

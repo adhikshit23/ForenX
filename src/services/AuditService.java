@@ -1,9 +1,11 @@
 package services;
 
 import database.AuditDAO;
+
+import models.AuditLog;
+
 import java.time.LocalDateTime;
 import java.util.List;
-import models.AuditLog;
 
 public class AuditService {
 
@@ -18,21 +20,29 @@ public class AuditService {
             Integer evidenceId,
             String outcome) {
 
-        AuditLog log = new AuditLog(
-                userId,
-                activityDescription,
-                activityType,
-                LocalDateTime.now(),
-                caseId,
-                evidenceId,
-                outcome
-        );
+        AuditLog log =
+                new AuditLog(
+                        userId,
+                        activityDescription,
+                        activityType,
+                        LocalDateTime.now(),
+                        caseId,
+                        evidenceId,
+                        outcome);
 
-        boolean saved = auditDAO.insertAuditLog(log);
+        boolean saved;
+        try {
+            saved = auditDAO.insertAuditLog(log);
+        } catch (exceptions.DataAccessException e) {
+            System.err.println(
+                    "Audit warning: the operation may have completed, but its audit record was not"
+                        + " saved. "
+                            + e.getMessage());
+            return;
+        }
 
         if (saved) {
-            System.out.println("Audit log saved successfully. Log ID: "
-                    + log.getLogId());
+            System.out.println("Audit log saved successfully. Log ID: " + log.getLogId());
         } else {
             System.out.println("Failed to save audit log.");
         }
@@ -40,6 +50,7 @@ public class AuditService {
 
     // Display all audit logs
     public static void displayAuditLogs() {
+        security.AccessControl.require("VIEW_AUDIT");
 
         List<AuditLog> auditLogs = auditDAO.getAllAuditLogs();
 
@@ -57,6 +68,7 @@ public class AuditService {
 
     // Get all audit logs
     public static List<AuditLog> getAuditLogs() {
+        security.AccessControl.require("VIEW_AUDIT");
         return auditDAO.getAllAuditLogs();
     }
 }

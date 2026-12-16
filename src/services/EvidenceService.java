@@ -1,7 +1,13 @@
 package services;
 
 import database.EvidenceDAO;
+
 import evidence.EvidenceHashService;
+
+import models.Evidence;
+
+import utilities.FileHelper;
+
 import java.io.IOException;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
@@ -10,16 +16,23 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
-import models.Evidence;
-import utilities.FileHelper;
+
 public class EvidenceService {
 
-    private final EvidenceDAO evidenceDAO = new EvidenceDAO();
+    private final EvidenceDAO evidenceDAO;
+    private final FileHelper fileHelper;
+    private final EvidenceHashService hashService;
 
-    private final FileHelper fileHelper = new FileHelper();
+    public EvidenceService() {
+        this(new EvidenceDAO(), new FileHelper(), new EvidenceHashService());
+    }
 
-    private final EvidenceHashService hashService =
-            new EvidenceHashService();
+    public EvidenceService(
+            EvidenceDAO evidenceDAO, FileHelper fileHelper, EvidenceHashService hashService) {
+        this.evidenceDAO = java.util.Objects.requireNonNull(evidenceDAO);
+        this.fileHelper = java.util.Objects.requireNonNull(fileHelper);
+        this.hashService = java.util.Objects.requireNonNull(hashService);
+    }
 
     // 1. Register new evidence
     public Evidence registerEvidence(
@@ -28,8 +41,9 @@ public class EvidenceService {
             String description,
             String evidenceType,
             String sourceFilePath,
-            String submittedBy
-    ) throws IOException, NoSuchAlgorithmException {
+            String submittedBy)
+            throws IOException, NoSuchAlgorithmException {
+        security.AccessControl.require("ADD_EVIDENCE");
 
         if (caseId <= 0) {
             throw new IllegalArgumentException("Invalid case ID.");
@@ -40,118 +54,132 @@ public class EvidenceService {
         }
 
         if (submittedBy == null || submittedBy.isBlank()) {
-            throw new IllegalArgumentException(
-                    "Submitter information is required.");
+            throw new IllegalArgumentException("Submitter information is required.");
         }
 
         if (!fileHelper.fileExists(sourceFilePath)) {
             throw new IOException("Evidence file does not exist.");
         }
 
+        if (evidenceType == null || evidenceType.isBlank()) {
+            throw new IllegalArgumentException("Evidence type is required.");
+        }
         // Copy original file into project storage
         String storedFilePath = fileHelper.storeFile(sourceFilePath);
 
-        // Generate SHA-256 hash
-        String sha256Hash = hashService.generateHash(storedFilePath);
+        try {
+            // Generate SHA-256 hash
+            String sha256Hash = hashService.generateHash(storedFilePath);
 
-        // Get file information
-        String originalFileName =
-                fileHelper.getFileName(sourceFilePath);
+            // Get file information
+            String originalFileName = fileHelper.getFileName(sourceFilePath);
 
-        String storedFileName =
-                fileHelper.getFileName(storedFilePath);
+            String storedFileName = fileHelper.getFileName(storedFilePath);
 
-        long fileSize =
-                fileHelper.getFileSize(storedFilePath);
+            long fileSize = fileHelper.getFileSize(storedFilePath);
 
-        // Create evidence object
-        Evidence evidence = new Evidence(
-                0,
-                caseId,
-                evidenceName,
-                description,
-                evidenceType,
-                originalFileName,
-                storedFileName,
-                storedFilePath,
-                fileSize,
-                sha256Hash,
-                submittedBy,
-                LocalDateTime.now(),
-                "ACTIVE"
-        );
+            // Create evidence object
+            Evidence evidence =
+                    new Evidence(
+                            0,
+                            caseId,
+                            evidenceName,
+                            description,
+                            evidenceType,
+                            originalFileName,
+                            storedFileName,
+                            storedFilePath,
+                            fileSize,
+                            sha256Hash,
+                            submittedBy,
+                            LocalDateTime.now(),
+                            "ACTIVE");
 
-        // Save evidence in MySQL
-        boolean saved = evidenceDAO.insertEvidence(evidence);
+            // Save evidence in MySQL
+            boolean saved = evidenceDAO.insertEvidence(evidence);
 
-        if (!saved) {
-            throw new IOException(
-                    "Failed to save evidence in database.");
+            if (!saved) {
+                throw new IOException("Failed to save evidence in database.");
+            }
+
+            return evidence;
+        } catch (IOException | NoSuchAlgorithmException | RuntimeException e) {
+            // Roll back only the new copy; never delete the source evidence.
+            try {
+                java.nio.file.Files.deleteIfExists(java.nio.file.Path.of(storedFilePath));
+            } catch (IOException cleanupError) {
+                e.addSuppressed(cleanupError);
+            }
+            throw e;
         }
-
-        return evidence;
     }
 
     // 2. Get all registered evidence
     public List<Evidence> getAllEvidence() {
+        security.AccessControl.require("VIEW_EVIDENCE");
         return evidenceDAO.getAllEvidence();
     }
-// 3. Get unique evidence types using HashSet
-public Set<String> getUniqueEvidenceTypes() {
 
-    Set<String> evidenceTypes = new HashSet<>();
+    // 3. Get unique evidence types using HashSet
+    public Set<String> getUniqueEvidenceTypes() {
+        security.AccessControl.require("VIEW_EVIDENCE");
 
-    List<Evidence> evidenceList = evidenceDAO.getAllEvidence();
+        Set<String> evidenceTypes = new HashSet<>();
 
-    for (Evidence evidence : evidenceList) {
+        List<Evidence> evidenceList = evidenceDAO.getAllEvidence();
 
-        if (evidence.getEvidenceType() != null
-                && !evidence.getEvidenceType().isBlank()) {
+        for (Evidence evidence : evidenceList) {
 
-            evidenceTypes.add(evidence.getEvidenceType());
+            if (evidence.getEvidenceType() != null && !evidence.getEvidenceType().isBlank()) {
+
+                evidenceTypes.add(evidence.getEvidenceType());
+            }
         }
+
+        return evidenceTypes;
     }
 
-    return evidenceTypes;
-}
-// Get unique evidence types while maintaining insertion order
-public Set<String> getUniqueEvidenceTypesInOrder() {
+    // Get unique evidence types while maintaining insertion order
+    public Set<String> getUniqueEvidenceTypesInOrder() {
+        security.AccessControl.require("VIEW_EVIDENCE");
 
-    Set<String> evidenceTypes = new LinkedHashSet<>();
+        Set<String> evidenceTypes = new LinkedHashSet<>();
 
-    List<Evidence> evidenceList = evidenceDAO.getAllEvidence();
+        List<Evidence> evidenceList = evidenceDAO.getAllEvidence();
 
-    for (Evidence evidence : evidenceList) {
+        for (Evidence evidence : evidenceList) {
 
-        if (evidence.getEvidenceType() != null
-                && !evidence.getEvidenceType().isBlank()) {
+            if (evidence.getEvidenceType() != null && !evidence.getEvidenceType().isBlank()) {
 
-            evidenceTypes.add(evidence.getEvidenceType());
+                evidenceTypes.add(evidence.getEvidenceType());
+            }
         }
+
+        return evidenceTypes;
     }
 
-    return evidenceTypes;
-}
-// Get unique evidence types in sorted order using TreeSet
-public Set<String> getUniqueEvidenceTypesSorted() {
+    // Get unique evidence types in sorted order using TreeSet
+    public Set<String> getUniqueEvidenceTypesSorted() {
+        security.AccessControl.require("VIEW_EVIDENCE");
 
-    Set<String> evidenceTypes = new TreeSet<>();
+        Set<String> evidenceTypes = new TreeSet<>();
 
-    List<Evidence> evidenceList = evidenceDAO.getAllEvidence();
+        List<Evidence> evidenceList = evidenceDAO.getAllEvidence();
 
-    for (Evidence evidence : evidenceList) {
+        for (Evidence evidence : evidenceList) {
 
-        if (evidence.getEvidenceType() != null
-                && !evidence.getEvidenceType().isBlank()) {
+            if (evidence.getEvidenceType() != null && !evidence.getEvidenceType().isBlank()) {
 
-            evidenceTypes.add(evidence.getEvidenceType());
+                evidenceTypes.add(evidence.getEvidenceType());
+            }
         }
+
+        return evidenceTypes;
     }
 
-    return evidenceTypes;
-}
     // 3. Find evidence by ID
     public Evidence getEvidenceById(int evidenceId) {
+        security.AccessControl.require("VIEW_EVIDENCE");
 
         if (evidenceId <= 0) {
             return null;
@@ -162,6 +190,7 @@ public Set<String> getUniqueEvidenceTypesSorted() {
 
     // 4. Get evidence by case ID
     public List<Evidence> getEvidenceByCaseId(int caseId) {
+        security.AccessControl.require("VIEW_EVIDENCE");
 
         if (caseId <= 0) {
             return List.of();
@@ -173,6 +202,7 @@ public Set<String> getUniqueEvidenceTypesSorted() {
     // 5. Verify evidence file integrity
     public boolean verifyEvidenceIntegrity(int evidenceId)
             throws IOException, NoSuchAlgorithmException {
+        security.AccessControl.require("VERIFY_EVIDENCE");
 
         Evidence evidence = getEvidenceById(evidenceId);
 
@@ -180,16 +210,13 @@ public Set<String> getUniqueEvidenceTypesSorted() {
             throw new IllegalArgumentException("Evidence not found.");
         }
 
-        boolean isValid = hashService.verifyHash(
-                evidence.getFilePath(),
-                evidence.getSha256Hash()
-        );
+        boolean isValid = hashService.verifyHash(evidence.getFilePath(), evidence.getSha256Hash());
 
         if (!isValid) {
-            evidenceDAO.updateEvidenceStatus(
-                    evidenceId,
-                    "INTEGRITY_COMPROMISED"
-            );
+            boolean saved = evidenceDAO.updateEvidenceStatus(evidenceId, "INTEGRITY_COMPROMISED");
+            if (!saved)
+                throw new IllegalStateException(
+                        "Integrity mismatch detected, but status could not be saved.");
         }
 
         return isValid;
@@ -197,6 +224,7 @@ public Set<String> getUniqueEvidenceTypesSorted() {
 
     // 6. Search evidence by name
     public List<Evidence> searchEvidenceByName(String keyword) {
+        security.AccessControl.require("VIEW_EVIDENCE");
 
         if (keyword == null || keyword.isBlank()) {
             return List.of();

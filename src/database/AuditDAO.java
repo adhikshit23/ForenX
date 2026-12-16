@@ -1,5 +1,7 @@
 package database;
 
+import exceptions.DataAccessException;
+
 import models.AuditLog;
 
 import java.sql.*;
@@ -12,14 +14,15 @@ public class AuditDAO {
     // Insert audit log into database
     public boolean insertAuditLog(AuditLog log) {
 
-        String sql = "INSERT INTO audit_logs "
-                + "(user_id, activity_description, activity_type, "
-                + "created_at, case_id, evidence_id, outcome) "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?)";
+        String sql =
+                "INSERT INTO audit_logs "
+                        + "(user_id, activity_description, activity_type, "
+                        + "created_at, case_id, evidence_id, outcome) "
+                        + "VALUES (?, ?, ?, ?, ?, ?, ?)";
 
         try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(
-                     sql, Statement.RETURN_GENERATED_KEYS)) {
+                PreparedStatement ps =
+                        conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
 
             ps.setInt(1, log.getUserId());
             ps.setString(2, log.getActivityDescription());
@@ -53,7 +56,7 @@ public class AuditDAO {
             }
 
         } catch (SQLException e) {
-            System.err.println("Audit Insert Error: " + e.getMessage());
+            throw new DataAccessException("Audit Insert Error", e);
         }
 
         return false;
@@ -67,16 +70,14 @@ public class AuditDAO {
         String sql = "SELECT * FROM audit_logs ORDER BY created_at DESC";
 
         try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+                PreparedStatement ps = conn.prepareStatement(sql);
+                ResultSet rs = ps.executeQuery()) {
 
             while (rs.next()) {
 
                 Timestamp timestamp = rs.getTimestamp("created_at");
 
-                LocalDateTime dateTime = timestamp != null
-                        ? timestamp.toLocalDateTime()
-                        : null;
+                LocalDateTime dateTime = timestamp != null ? timestamp.toLocalDateTime() : null;
 
                 int caseValue = rs.getInt("case_id");
                 Integer caseId = rs.wasNull() ? null : caseValue;
@@ -84,22 +85,22 @@ public class AuditDAO {
                 int evidenceValue = rs.getInt("evidence_id");
                 Integer evidenceId = rs.wasNull() ? null : evidenceValue;
 
-                AuditLog log = new AuditLog(
-                        rs.getInt("log_id"),
-                        rs.getInt("user_id"),
-                        rs.getString("activity_description"),
-                        rs.getString("activity_type"),
-                        dateTime,
-                        caseId,
-                        evidenceId,
-                        rs.getString("outcome")
-                );
+                AuditLog log =
+                        new AuditLog(
+                                rs.getInt("log_id"),
+                                rs.getInt("user_id"),
+                                rs.getString("activity_description"),
+                                rs.getString("activity_type"),
+                                dateTime,
+                                caseId,
+                                evidenceId,
+                                rs.getString("outcome"));
 
                 logs.add(log);
             }
 
         } catch (SQLException e) {
-            System.err.println("Audit Fetch Error: " + e.getMessage());
+            throw new DataAccessException("Audit Fetch Error", e);
         }
 
         return logs;

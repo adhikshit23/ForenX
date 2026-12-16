@@ -1,5 +1,7 @@
 package database;
 
+import exceptions.DataAccessException;
+
 import models.CustodyRecord;
 
 import java.sql.Connection;
@@ -15,13 +17,14 @@ import java.util.List;
 public class CustodyDAO {
 
     public boolean insertCustodyRecord(CustodyRecord record) {
-        String sql = "INSERT INTO custody_records "
-                + "(evidence_id, action, from_user, to_user, remarks, action_time) "
-                + "VALUES (?, ?, ?, ?, ?, ?)";
+        String sql =
+                "INSERT INTO custody_records "
+                        + "(evidence_id, action, from_user, to_user, remarks, action_time) "
+                        + "VALUES (?, ?, ?, ?, ?, ?)";
 
         try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(
-                     sql, Statement.RETURN_GENERATED_KEYS)) {
+                PreparedStatement ps =
+                        conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
 
             ps.setInt(1, record.getEvidenceId());
             ps.setString(2, record.getAction());
@@ -40,7 +43,7 @@ public class CustodyDAO {
                 return true;
             }
         } catch (SQLException e) {
-            System.err.println("Custody Insert Error: " + e.getMessage());
+            throw new DataAccessException("Custody Insert Error", e);
         }
 
         return false;
@@ -48,45 +51,44 @@ public class CustodyDAO {
 
     public List<CustodyRecord> getCustodyHistory(int evidenceId) {
         List<CustodyRecord> records = new ArrayList<>();
-        String sql = "SELECT * FROM custody_records "
-                + "WHERE evidence_id = ? ORDER BY action_time ASC";
+        String sql =
+                "SELECT * FROM custody_records "
+                        + "WHERE evidence_id = ? ORDER BY action_time ASC, record_id ASC";
 
         try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
 
             ps.setInt(1, evidenceId);
 
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     Timestamp timestamp = rs.getTimestamp("action_time");
-                    LocalDateTime actionTime = timestamp != null
-                            ? timestamp.toLocalDateTime()
-                            : null;
+                    LocalDateTime actionTime =
+                            timestamp != null ? timestamp.toLocalDateTime() : null;
 
-                    records.add(new CustodyRecord(
-                            rs.getInt("record_id"),
-                            rs.getInt("evidence_id"),
-                            rs.getString("action"),
-                            rs.getString("from_user"),
-                            rs.getString("to_user"),
-                            rs.getString("remarks"),
-                            actionTime
-                    ));
+                    records.add(
+                            new CustodyRecord(
+                                    rs.getInt("record_id"),
+                                    rs.getInt("evidence_id"),
+                                    rs.getString("action"),
+                                    rs.getString("from_user"),
+                                    rs.getString("to_user"),
+                                    rs.getString("remarks"),
+                                    actionTime));
                 }
             }
         } catch (SQLException e) {
-            System.err.println("Custody Fetch Error: " + e.getMessage());
+            throw new DataAccessException("Custody Fetch Error", e);
         }
 
         return records;
     }
 
     public int getCustodyEventCount(int evidenceId) {
-        String sql = "SELECT COUNT(*) FROM custody_records "
-                + "WHERE evidence_id = ?";
+        String sql = "SELECT COUNT(*) FROM custody_records " + "WHERE evidence_id = ?";
 
         try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
 
             ps.setInt(1, evidenceId);
 
@@ -96,7 +98,7 @@ public class CustodyDAO {
                 }
             }
         } catch (SQLException e) {
-            System.err.println("Custody Count Error: " + e.getMessage());
+            throw new DataAccessException("Custody Count Error", e);
         }
 
         return 0;

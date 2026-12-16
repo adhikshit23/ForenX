@@ -1,49 +1,51 @@
 package menu;
+
 import authentication.Login;
+
 import evidence.CustodyChainRecord;
-import java.util.List;
-import java.util.Scanner;
-import java.util.Set;
+
 import models.CustodyRecord;
 import models.Evidence;
 import models.User;
+
 import security.AccessControl;
+
 import services.AuditService;
 import services.CustodyService;
 import services.EvidenceService;
+
+import java.util.List;
+import java.util.Scanner;
+import java.util.Set;
+
 public class EvidenceMenu {
 
     private final EvidenceService evidenceService;
     private final CustodyService custodyService;
     private final Scanner scanner;
 
-
     // Check whether the logged-in user has permission
-private boolean checkPermission(String action) {
+    private boolean checkPermission(String action) {
 
-    User currentUser = Login.getCurrentUser();
+        User currentUser = Login.getCurrentUser();
 
-    if (currentUser == null) {
-        System.out.println("Access Denied: Please login first.");
-        return false;
+        if (currentUser == null) {
+            System.out.println("Access Denied: Please login first.");
+            return false;
+        }
+
+        if (!AccessControl.hasPermission(currentUser.getRole(), action)) {
+
+            System.out.println("Access Denied: You don't have permission for this action.");
+
+            return false;
+        }
+
+        return true;
     }
 
-    if (!AccessControl.hasPermission(
-            currentUser.getRole(), action)) {
-
-        System.out.println(
-                "Access Denied: You don't have permission for this action."
-        );
-
-        return false;
-    }
-
-    return true;
-}
     public EvidenceMenu(
-            EvidenceService evidenceService,
-            CustodyService custodyService,
-            Scanner scanner) {
+            EvidenceService evidenceService, CustodyService custodyService, Scanner scanner) {
 
         this.evidenceService = evidenceService;
         this.custodyService = custodyService;
@@ -74,7 +76,6 @@ private boolean checkPermission(String action) {
             int choice = readInteger();
 
             switch (choice) {
-
                 case 1:
                     registerEvidence();
                     break;
@@ -98,12 +99,12 @@ private boolean checkPermission(String action) {
                 case 6:
                     viewCustodyHistory();
                     break;
-case 7:
-    viewUniqueEvidenceTypes();
-    break;
-case 8:
-    viewUniqueEvidenceTypesInOrder();
-    break;
+                case 7:
+                    viewUniqueEvidenceTypes();
+                    break;
+                case 8:
+                    viewUniqueEvidenceTypesInOrder();
+                    break;
                 case 0:
                     System.out.println("Exiting Evidence Management...");
                     return;
@@ -116,11 +117,11 @@ case 8:
 
     // Register new evidence
     private void registerEvidence() {
-            if (!checkPermission("ADD_EVIDENCE")) {
-    return;
-}
+        if (!checkPermission("ADD_EVIDENCE")) {
+            return;
+        }
         try {
-            
+
             System.out.print("Enter Case ID: ");
             int caseId = readInteger();
 
@@ -139,28 +140,22 @@ case 8:
             System.out.print("Enter Submitter Name: ");
             String submittedBy = scanner.nextLine();
 
-            Evidence evidence = evidenceService.registerEvidence(
-                    caseId,
-                    name,
-                    description,
-                    type,
-                    filePath,
-                    submittedBy
-            );
+            Evidence evidence =
+                    evidenceService.registerEvidence(
+                            caseId, name, description, type, filePath, submittedBy);
 
             System.out.println("\nEvidence Registered Successfully!");
             System.out.println("Evidence ID: " + evidence.getEvidenceId());
             System.out.println("SHA-256: " + evidence.getSha256Hash());
-User user = Login.getCurrentUser();
+            User user = Login.getCurrentUser();
 
-AuditService.logActivity(
-        user.getUserId(),
-        "Registered new digital evidence",
-        "EVIDENCE_REGISTER",
-        caseId,
-        evidence.getEvidenceId(),
-        "SUCCESS"
-);
+            AuditService.logActivity(
+                    user.getUserId(),
+                    "Registered new digital evidence",
+                    "EVIDENCE_REGISTER",
+                    caseId,
+                    evidence.getEvidenceId(),
+                    "SUCCESS");
         } catch (Exception e) {
 
             System.out.println("Registration Failed: " + e.getMessage());
@@ -169,9 +164,9 @@ AuditService.logActivity(
 
     // View all evidence
     private void viewAllEvidence() {
-if (!checkPermission("VIEW_EVIDENCE")) {
-    return;
-}
+        if (!checkPermission("VIEW_EVIDENCE")) {
+            return;
+        }
         List<Evidence> evidenceList = evidenceService.getAllEvidence();
 
         if (evidenceList.isEmpty()) {
@@ -193,14 +188,13 @@ if (!checkPermission("VIEW_EVIDENCE")) {
 
     // Search evidence
     private void searchEvidence() {
-if (!checkPermission("VIEW_EVIDENCE")) {
-    return;
-}
+        if (!checkPermission("VIEW_EVIDENCE")) {
+            return;
+        }
         System.out.print("Enter evidence name to search: ");
         String keyword = scanner.nextLine();
 
-        List<Evidence> results =
-                evidenceService.searchEvidenceByName(keyword);
+        List<Evidence> results = evidenceService.searchEvidenceByName(keyword);
 
         if (results.isEmpty()) {
             System.out.println("No matching evidence found.");
@@ -217,32 +211,30 @@ if (!checkPermission("VIEW_EVIDENCE")) {
 
     // Verify evidence integrity
     private void verifyEvidence() {
-if (!checkPermission("VERIFY_EVIDENCE")) {
-    return;
-}
+        if (!checkPermission("VERIFY_EVIDENCE")) {
+            return;
+        }
         try {
 
             System.out.print("Enter Evidence ID: ");
             int evidenceId = readInteger();
 
-            boolean verified =
-                    evidenceService.verifyEvidenceIntegrity(evidenceId);
+            boolean verified = evidenceService.verifyEvidenceIntegrity(evidenceId);
 
             if (verified) {
                 System.out.println("Evidence Integrity Verified!");
             } else {
                 System.out.println("WARNING: Evidence integrity compromised!");
             }
-User user = Login.getCurrentUser();
+            User user = Login.getCurrentUser();
 
-AuditService.logActivity(
-        user.getUserId(),
-        "Verified digital evidence integrity",
-        "EVIDENCE_VERIFY",
-        null,
-        evidenceId,
-        verified ? "SUCCESS" : "FAILED"
-);
+            AuditService.logActivity(
+                    user.getUserId(),
+                    "Verified digital evidence integrity",
+                    "EVIDENCE_VERIFY",
+                    null,
+                    evidenceId,
+                    verified ? "SUCCESS" : "FAILED");
         } catch (Exception e) {
 
             System.out.println("Verification Failed: " + e.getMessage());
@@ -251,9 +243,9 @@ AuditService.logActivity(
 
     // Record custody transfer
     private void recordCustody() {
-if (!checkPermission("TRANSFER_EVIDENCE")) {
-    return;
-}
+        if (!checkPermission("TRANSFER_EVIDENCE")) {
+            return;
+        }
         try {
 
             System.out.print("Enter Evidence ID: ");
@@ -273,25 +265,19 @@ if (!checkPermission("TRANSFER_EVIDENCE")) {
 
             CustodyRecord record =
                     custodyService.recordCustodyEvent(
-                            evidenceId,
-                            action,
-                            fromUser,
-                            toUser,
-                            remarks
-                    );
+                            evidenceId, action, fromUser, toUser, remarks);
 
             System.out.println("\nCustody Event Recorded Successfully!");
             System.out.println("Record ID: " + record.getRecordId());
-User user = Login.getCurrentUser();
+            User user = Login.getCurrentUser();
 
-AuditService.logActivity(
-        user.getUserId(),
-        "Recorded evidence custody transfer",
-        "CUSTODY_TRANSFER",
-        null,
-        evidenceId,
-        "SUCCESS"
-);
+            AuditService.logActivity(
+                    user.getUserId(),
+                    "Recorded evidence custody transfer",
+                    "CUSTODY_TRANSFER",
+                    null,
+                    evidenceId,
+                    "SUCCESS");
         } catch (Exception e) {
 
             System.out.println("Custody Recording Failed: " + e.getMessage());
@@ -300,14 +286,13 @@ AuditService.logActivity(
 
     // View custody history
     private void viewCustodyHistory() {
-if (!checkPermission("VIEW_CUSTODY")) {
-    return;
-}
+        if (!checkPermission("VIEW_CUSTODY")) {
+            return;
+        }
         System.out.print("Enter Evidence ID: ");
         int evidenceId = readInteger();
 
-        CustodyChainRecord history =
-                custodyService.getCustodyHistory(evidenceId);
+        CustodyChainRecord history = custodyService.getCustodyHistory(evidenceId);
 
         if (history == null) {
             System.out.println("No custody history found.");
@@ -326,52 +311,53 @@ if (!checkPermission("VIEW_CUSTODY")) {
             System.out.println("Time: " + record.getActionTime());
         }
     }
-// View unique evidence types using HashSet
-private void viewUniqueEvidenceTypes() {
 
-    if (!checkPermission("VIEW_EVIDENCE")) {
-        return;
+    // View unique evidence types using HashSet
+    private void viewUniqueEvidenceTypes() {
+
+        if (!checkPermission("VIEW_EVIDENCE")) {
+            return;
+        }
+
+        Set<String> evidenceTypes = evidenceService.getUniqueEvidenceTypes();
+
+        if (evidenceTypes.isEmpty()) {
+            System.out.println("No evidence types found.");
+            return;
+        }
+
+        System.out.println("\n===== UNIQUE EVIDENCE TYPES =====");
+
+        for (String type : evidenceTypes) {
+            System.out.println("- " + type);
+        }
+
+        System.out.println("Total Unique Types: " + evidenceTypes.size());
     }
 
-    Set<String> evidenceTypes =
-            evidenceService.getUniqueEvidenceTypes();
+    // View unique evidence types using LinkedHashSet
+    private void viewUniqueEvidenceTypesInOrder() {
 
-    if (evidenceTypes.isEmpty()) {
-        System.out.println("No evidence types found.");
-        return;
+        if (!checkPermission("VIEW_EVIDENCE")) {
+            return;
+        }
+
+        Set<String> evidenceTypes = evidenceService.getUniqueEvidenceTypesInOrder();
+
+        if (evidenceTypes.isEmpty()) {
+            System.out.println("No evidence types found.");
+            return;
+        }
+
+        System.out.println("\n===== UNIQUE EVIDENCE TYPES (INSERTION ORDER) =====");
+
+        for (String type : evidenceTypes) {
+            System.out.println("- " + type);
+        }
+
+        System.out.println("Total Unique Types: " + evidenceTypes.size());
     }
 
-    System.out.println("\n===== UNIQUE EVIDENCE TYPES =====");
-
-    for (String type : evidenceTypes) {
-        System.out.println("- " + type);
-    }
-
-    System.out.println("Total Unique Types: " + evidenceTypes.size());
-}
-// View unique evidence types using LinkedHashSet
-private void viewUniqueEvidenceTypesInOrder() {
-
-    if (!checkPermission("VIEW_EVIDENCE")) {
-        return;
-    }
-
-    Set<String> evidenceTypes =
-            evidenceService.getUniqueEvidenceTypesInOrder();
-
-    if (evidenceTypes.isEmpty()) {
-        System.out.println("No evidence types found.");
-        return;
-    }
-
-    System.out.println("\n===== UNIQUE EVIDENCE TYPES (INSERTION ORDER) =====");
-
-    for (String type : evidenceTypes) {
-        System.out.println("- " + type);
-    }
-
-    System.out.println("Total Unique Types: " + evidenceTypes.size());
-}
     // Read integer safely
     private int readInteger() {
 
@@ -380,7 +366,7 @@ private void viewUniqueEvidenceTypesInOrder() {
             String input = scanner.nextLine();
 
             try {
-                return Integer.parseInt(input);
+                return Integer.parseInt(input.trim());
 
             } catch (NumberFormatException e) {
                 System.out.print("Please enter a valid number: ");

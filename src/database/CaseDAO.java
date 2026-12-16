@@ -1,6 +1,9 @@
 package database;
 
+import exceptions.DataAccessException;
+
 import models.InvestigationCase;
+
 import java.sql.*;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -11,13 +14,14 @@ public class CaseDAO {
     // 1. Save a new case
     public boolean insertCase(InvestigationCase c) {
 
-        String sql = "INSERT INTO investigation_cases "
-                + "(case_id, title, description, case_type, status, "
-                + "investigator_id, investigator_name, created_at) "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+        String sql =
+                "INSERT INTO investigation_cases "
+                        + "(case_id, title, description, case_type, status, "
+                        + "investigator_id, investigator_name, created_at) "
+                        + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
 
         try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
 
             ps.setInt(1, c.getCaseId());
             ps.setString(2, c.getTitle());
@@ -31,8 +35,7 @@ public class CaseDAO {
             return ps.executeUpdate() > 0;
 
         } catch (SQLException e) {
-            System.err.println("Database Insert Error: " + e.getMessage());
-            return false;
+            throw new DataAccessException("Database Insert Error", e);
         }
     }
 
@@ -44,15 +47,15 @@ public class CaseDAO {
         String sql = "SELECT * FROM investigation_cases ORDER BY created_at DESC";
 
         try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+                PreparedStatement ps = conn.prepareStatement(sql);
+                ResultSet rs = ps.executeQuery()) {
 
             while (rs.next()) {
                 list.add(mapRowToCase(rs));
             }
 
         } catch (SQLException e) {
-            System.err.println("Database Fetch Error: " + e.getMessage());
+            throw new DataAccessException("Database Fetch Error", e);
         }
 
         return list;
@@ -64,7 +67,7 @@ public class CaseDAO {
         String sql = "SELECT * FROM investigation_cases WHERE case_id = ?";
 
         try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
 
             ps.setInt(1, caseId);
 
@@ -75,7 +78,7 @@ public class CaseDAO {
             }
 
         } catch (SQLException e) {
-            System.err.println("Database Search Error: " + e.getMessage());
+            throw new DataAccessException("Database Search Error", e);
         }
 
         return null;
@@ -84,12 +87,13 @@ public class CaseDAO {
     // 4. Update case details
     public boolean updateCase(InvestigationCase c) {
 
-        String sql = "UPDATE investigation_cases "
-                + "SET title = ?, description = ?, case_type = ? "
-                + "WHERE case_id = ?";
+        String sql =
+                "UPDATE investigation_cases "
+                        + "SET title = ?, description = ?, case_type = ? "
+                        + "WHERE case_id = ?";
 
         try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
 
             ps.setString(1, c.getTitle());
             ps.setString(2, c.getDescription());
@@ -99,19 +103,17 @@ public class CaseDAO {
             return ps.executeUpdate() > 0;
 
         } catch (SQLException e) {
-            System.err.println("Database Update Error: " + e.getMessage());
-            return false;
+            throw new DataAccessException("Database Update Error", e);
         }
     }
 
     // 5. Update case status
     public boolean updateCaseStatus(int caseId, String newStatus) {
 
-        String sql = "UPDATE investigation_cases "
-                + "SET status = ? WHERE case_id = ?";
+        String sql = "UPDATE investigation_cases " + "SET status = ? WHERE case_id = ?";
 
         try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
 
             ps.setString(1, newStatus);
             ps.setInt(2, caseId);
@@ -119,8 +121,7 @@ public class CaseDAO {
             return ps.executeUpdate() > 0;
 
         } catch (SQLException e) {
-            System.err.println("Database Status Error: " + e.getMessage());
-            return false;
+            throw new DataAccessException("Database Status Error", e);
         }
     }
 
@@ -130,15 +131,15 @@ public class CaseDAO {
         String sql = "DELETE FROM investigation_cases WHERE case_id = ?";
 
         try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
 
             ps.setInt(1, caseId);
 
             return ps.executeUpdate() > 0;
 
         } catch (SQLException e) {
-            System.err.println("Database Delete Error: " + e.getMessage());
-            return false;
+            throw new DataAccessException(
+                    "Case deletion failed (linked evidence or audit records must be retained)", e);
         }
     }
 
@@ -147,9 +148,7 @@ public class CaseDAO {
 
         Timestamp ts = rs.getTimestamp("created_at");
 
-        LocalDateTime createdAt = (ts != null)
-                ? ts.toLocalDateTime()
-                : LocalDateTime.now();
+        LocalDateTime createdAt = (ts != null) ? ts.toLocalDateTime() : LocalDateTime.now();
 
         return new InvestigationCase(
                 rs.getInt("case_id"),
@@ -159,7 +158,6 @@ public class CaseDAO {
                 rs.getString("status"),
                 rs.getString("investigator_id"),
                 rs.getString("investigator_name"),
-                createdAt
-        );
+                createdAt);
     }
 }
