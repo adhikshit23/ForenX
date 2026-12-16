@@ -1,6 +1,7 @@
 import authentication.Login;
 import authentication.LoginService;
 import authentication.RegistrationService;
+import java.sql.SQLException;
 import java.util.Scanner;
 import menu.CaseMenu;
 import menu.EvidenceMenu;
@@ -25,7 +26,18 @@ public class Main {
         System.out.print("Enter Password: ");
         String password = scanner.nextLine();
 
-        if (LoginService.login(username, password)) {
+       boolean loginSuccessful;
+
+try {
+    loginSuccessful = LoginService.login(username, password);
+
+} catch (SQLException e) {
+    System.err.println("\nDatabase Error: " + e.getMessage());
+    scanner.close();
+    return;
+}
+
+if (loginSuccessful) {
 
             System.out.println("\nLogin Successful!");
             AuditService.logActivity(

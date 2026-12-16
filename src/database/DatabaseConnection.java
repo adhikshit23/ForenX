@@ -11,15 +11,23 @@ public class DatabaseConnection {
 
     private static final String USER = "root";
 
-    private static final String PASSWORD =
-            System.getenv("DB_PASSWORD");
-
     public static Connection getConnection() throws SQLException {
 
+        String password = System.getenv("DB_PASSWORD");
+
+        // Check whether database password is configured
+        if (password == null || password.isBlank()) {
+            throw new SQLException(
+                    "Database password is missing. "
+                    + "Please set the DB_PASSWORD environment variable."
+            );
+        }
+
+        // Establish database connection
         return DriverManager.getConnection(
                 URL,
                 USER,
-                PASSWORD
+                password
         );
     }
 }

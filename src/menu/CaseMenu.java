@@ -1,14 +1,15 @@
 package menu;
 
 import authentication.Login;
-import models.InvestigationCase;
-import models.User;
-import security.AccessControl;
-import services.CaseService;
-import services.AuditService;
+import java.io.IOException;
 import java.util.List;
 import java.util.Scanner;
+import models.InvestigationCase;
+import models.User;
+import reports.ReportGenerator;
+import security.AccessControl;
 import services.AuditService;
+import services.CaseService;
 public class CaseMenu {
 
     private final CaseService caseService;
@@ -49,7 +50,9 @@ public class CaseMenu {
             System.out.println("4. Update Case");
             System.out.println("5. Change Case Status");
             System.out.println("6. Delete Case (Admin Only)");
-            System.out.println("0. Back");
+System.out.println("7. Generate Case Report");
+System.out.println("8. View Cases Sorted By Date");
+System.out.println("0. Back");
             System.out.println("================================");
 
             System.out.print("Enter your choice: ");
@@ -75,6 +78,12 @@ public class CaseMenu {
                 case 6:
                     deleteCase();
                     break;
+                    case 7:
+    generateCaseReport();
+    break;
+    case 8:
+    viewCasesSortedByDate();
+    break;
                 case 0:
                     return;
                 default:
@@ -278,6 +287,74 @@ AuditService.logActivity(
             System.out.println("Deletion Failed: " + e.getMessage());
         }
     }
+private void viewCasesSortedByDate() {
+
+    if (!checkPermission("VIEW_CASE")) return;
+
+    System.out.println("\n1. Newest First");
+    System.out.println("2. Oldest First");
+    System.out.print("Select sorting order: ");
+
+    int choice = readInteger();
+
+    if (choice != 1 && choice != 2) {
+        System.out.println("Invalid choice.");
+        return;
+    }
+
+    List<InvestigationCase> cases =
+            caseService.getCasesSortedByDate(choice == 1);
+
+    if (cases.isEmpty()) {
+        System.out.println("No cases found.");
+        return;
+    }
+
+    System.out.println("\n===== SORTED CASES =====");
+
+    for (InvestigationCase c : cases) {
+        System.out.println(c);
+    }
+}
+private void generateCaseReport() {
+
+    if (!checkPermission("VIEW_CASE")) return;
+
+    System.out.print("Enter Case ID for report: ");
+    int caseId = readInteger();
+
+    try {
+        ReportGenerator reportGenerator = new ReportGenerator();
+
+        String reportPath =
+                reportGenerator.generateCaseReport(caseId);
+
+        if (reportPath == null) {
+            System.out.println("Case not found. Report could not be generated.");
+            return;
+        }
+
+        System.out.println("\nReport Generated Successfully!");
+        System.out.println("Report Saved At: " + reportPath);
+
+        User user = Login.getCurrentUser();
+
+        AuditService.logActivity(
+                user.getUserId(),
+                "Generated investigation case report",
+                "CASE_REPORT_GENERATE",
+                caseId,
+                null,
+                "SUCCESS"
+        );
+
+    } catch (IOException e) {
+        System.out.println("Report File Generation Failed: " + e.getMessage());
+    } catch (Exception e) {
+        System.out.println("Report Generation Failed: " + e.getMessage());
+    }
+}
+
 
     private int readInteger() {
 

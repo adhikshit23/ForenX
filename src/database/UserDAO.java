@@ -1,14 +1,19 @@
+
 package database;
 
-import models.User;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
+import models.User;
 
 public class UserDAO {
 
     // Register user in database
-    public boolean insertUser(User user) {
+    public boolean insertUser(User user) throws SQLException {
+
+        if (user == null) {
+            return false;
+        }
 
         String sql = "INSERT INTO users (username, password, role, status) "
                    + "VALUES (?, ?, ?, ?)";
@@ -32,16 +37,17 @@ public class UserDAO {
                 }
                 return true;
             }
-
-        } catch (SQLException e) {
-            System.err.println("User Insert Error: " + e.getMessage());
         }
 
         return false;
     }
 
     // Find user by username
-    public User getUserByUsername(String username) {
+    public User getUserByUsername(String username) throws SQLException {
+
+        if (username == null || username.isBlank()) {
+            return null;
+        }
 
         String sql = "SELECT * FROM users WHERE username = ?";
 
@@ -55,16 +61,13 @@ public class UserDAO {
                     return mapRowToUser(rs);
                 }
             }
-
-        } catch (SQLException e) {
-            System.err.println("User Fetch Error: " + e.getMessage());
         }
 
         return null;
     }
 
     // Get all users
-    public List<User> getAllUsers() {
+    public List<User> getAllUsers() throws SQLException {
 
         List<User> users = new ArrayList<>();
 
@@ -77,16 +80,18 @@ public class UserDAO {
             while (rs.next()) {
                 users.add(mapRowToUser(rs));
             }
-
-        } catch (SQLException e) {
-            System.err.println("User List Error: " + e.getMessage());
         }
 
         return users;
     }
 
     // Update user status
-    public boolean updateUserStatus(int userId, String status) {
+    public boolean updateUserStatus(int userId, String status)
+            throws SQLException {
+
+        if (userId <= 0 || status == null || status.isBlank()) {
+            return false;
+        }
 
         String sql = "UPDATE users SET status = ? WHERE user_id = ?";
 
@@ -97,12 +102,7 @@ public class UserDAO {
             ps.setInt(2, userId);
 
             return ps.executeUpdate() > 0;
-
-        } catch (SQLException e) {
-            System.err.println("User Status Update Error: " + e.getMessage());
         }
-
-        return false;
     }
 
     // Convert database row into User object

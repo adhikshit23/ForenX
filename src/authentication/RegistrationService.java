@@ -1,6 +1,9 @@
+
 package authentication;
 
 import database.UserDAO;
+import exceptions.InvalidUserException;
+import java.sql.SQLException;
 import models.User;
 
 public class RegistrationService {
@@ -11,7 +14,8 @@ public class RegistrationService {
     public static User register(
             String username,
             String password,
-            String role) {
+            String role)
+            throws InvalidUserException, SQLException {
 
         User user = Register.registerUser(
                 username,
@@ -36,7 +40,8 @@ public class RegistrationService {
     }
 
     // Approve a pending user
-    public static void approveUser(User user) {
+    public static void approveUser(User user)
+            throws SQLException {
 
         if (user == null) {
             throw new IllegalArgumentException(
@@ -66,7 +71,8 @@ public class RegistrationService {
     }
 
     // Reject a pending user
-    public static void rejectUser(User user) {
+    public static void rejectUser(User user)
+            throws SQLException {
 
         if (user == null) {
             throw new IllegalArgumentException(

@@ -1,6 +1,8 @@
+
 package authentication;
 
 import database.UserDAO;
+import java.sql.SQLException;
 import models.User;
 import security.PasswordManager;
 
@@ -23,14 +25,18 @@ public class AdminSetup {
 
         UserDAO userDAO = new UserDAO();
 
-        boolean result = userDAO.insertUser(admin);
+        try {
+            boolean result = userDAO.insertUser(admin);
 
-        if (result) {
-            System.out.println("Admin account created successfully!");
-            System.out.println("Username: " + username);
-            System.out.println("Password: " + password);
-        } else {
-            System.out.println("Admin account creation failed.");
+            if (result) {
+                System.out.println("Admin account created successfully!");
+                System.out.println("Username: " + username);
+            } else {
+                System.out.println("Admin account creation failed.");
+            }
+
+        } catch (SQLException e) {
+            System.err.println("Database Error: " + e.getMessage());
         }
     }
 }

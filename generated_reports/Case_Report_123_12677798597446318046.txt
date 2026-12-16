@@ -1,0 +1,32 @@
+============================================================
+       DIGITAL EVIDENCE MANAGEMENT SYSTEM
+              CASE INVESTIGATION REPORT
+============================================================
+
+Report Generated On : 15-12-2026 20:19:28
+
+---------------- CASE DETAILS ----------------
+Case ID             : 123
+Title               : robery
+Description         : stole money from house
+Case Type           : theft
+Status              : Open
+Investigator ID     : project_admin
+Investigator Name   : project_admin
+Created At          : 15-12-2026 20:14:44
+
+---------------- EVIDENCE SUMMARY ----------------
+Total Evidence Records : 0
+
+No evidence records found for this case.
+
+
+============================================================
+                    FINAL SUMMARY
+============================================================
+Case ID                  : 123
+Total Evidence Records   : 0
+Total Custody Events     : 0
+============================================================
+              END OF CASE INVESTIGATION REPORT
+============================================================

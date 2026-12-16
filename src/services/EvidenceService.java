@@ -5,10 +5,13 @@ import evidence.EvidenceHashService;
 import java.io.IOException;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
 import models.Evidence;
 import utilities.FileHelper;
-
 public class EvidenceService {
 
     private final EvidenceDAO evidenceDAO = new EvidenceDAO();
@@ -93,7 +96,60 @@ public class EvidenceService {
     public List<Evidence> getAllEvidence() {
         return evidenceDAO.getAllEvidence();
     }
+// 3. Get unique evidence types using HashSet
+public Set<String> getUniqueEvidenceTypes() {
 
+    Set<String> evidenceTypes = new HashSet<>();
+
+    List<Evidence> evidenceList = evidenceDAO.getAllEvidence();
+
+    for (Evidence evidence : evidenceList) {
+
+        if (evidence.getEvidenceType() != null
+                && !evidence.getEvidenceType().isBlank()) {
+
+            evidenceTypes.add(evidence.getEvidenceType());
+        }
+    }
+
+    return evidenceTypes;
+}
+// Get unique evidence types while maintaining insertion order
+public Set<String> getUniqueEvidenceTypesInOrder() {
+
+    Set<String> evidenceTypes = new LinkedHashSet<>();
+
+    List<Evidence> evidenceList = evidenceDAO.getAllEvidence();
+
+    for (Evidence evidence : evidenceList) {
+
+        if (evidence.getEvidenceType() != null
+                && !evidence.getEvidenceType().isBlank()) {
+
+            evidenceTypes.add(evidence.getEvidenceType());
+        }
+    }
+
+    return evidenceTypes;
+}
+// Get unique evidence types in sorted order using TreeSet
+public Set<String> getUniqueEvidenceTypesSorted() {
+
+    Set<String> evidenceTypes = new TreeSet<>();
+
+    List<Evidence> evidenceList = evidenceDAO.getAllEvidence();
+
+    for (Evidence evidence : evidenceList) {
+
+        if (evidence.getEvidenceType() != null
+                && !evidence.getEvidenceType().isBlank()) {
+
+            evidenceTypes.add(evidence.getEvidenceType());
+        }
+    }
+
+    return evidenceTypes;
+}
     // 3. Find evidence by ID
     public Evidence getEvidenceById(int evidenceId) {
 

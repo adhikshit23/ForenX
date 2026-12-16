@@ -1,3 +1,4 @@
+
 package menu;
 
 import authentication.Login;
@@ -6,6 +7,7 @@ import database.UserDAO;
 import models.User;
 import security.AccessControl;
 
+import java.sql.SQLException;
 import java.util.List;
 import java.util.Scanner;
 
@@ -78,20 +80,25 @@ public class UserManagementMenu {
 
         if (!isAdmin()) return;
 
-        List<User> users = userDAO.getAllUsers();
+        try {
+            List<User> users = userDAO.getAllUsers();
 
-        if (users.isEmpty()) {
-            System.out.println("No users found.");
-            return;
-        }
+            if (users.isEmpty()) {
+                System.out.println("No users found.");
+                return;
+            }
 
-        for (User user : users) {
+            for (User user : users) {
 
-            System.out.println("\n----------------------------");
-            System.out.println("User ID: " + user.getUserId());
-            System.out.println("Username: " + user.getUsername());
-            System.out.println("Role: " + user.getRole());
-            System.out.println("Status: " + user.getStatus());
+                System.out.println("\n----------------------------");
+                System.out.println("User ID: " + user.getUserId());
+                System.out.println("Username: " + user.getUsername());
+                System.out.println("Role: " + user.getRole());
+                System.out.println("Status: " + user.getStatus());
+            }
+
+        } catch (SQLException e) {
+            System.err.println("Database Error: " + e.getMessage());
         }
     }
 
@@ -99,11 +106,11 @@ public class UserManagementMenu {
 
         if (!isAdmin()) return;
 
-        viewPendingUsers();
-
-        System.out.print("Enter User ID: ");
-
         try {
+
+            viewPendingUsers();
+
+            System.out.print("Enter User ID: ");
 
             int userId = Integer.parseInt(scanner.nextLine());
 
@@ -137,13 +144,17 @@ public class UserManagementMenu {
 
             System.out.println("Invalid User ID.");
 
+        } catch (SQLException e) {
+
+            System.err.println("Database Error: " + e.getMessage());
+
         } catch (Exception e) {
 
             System.out.println("Operation Failed: " + e.getMessage());
         }
     }
 
-    private void viewPendingUsers() {
+    private void viewPendingUsers() throws SQLException {
 
         System.out.println("\n===== PENDING USERS =====");
 

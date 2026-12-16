@@ -1,5 +1,6 @@
 package authentication;
 
+import java.sql.SQLException;
 import models.User;
 
 public class LoginTest {
@@ -8,10 +9,16 @@ public class LoginTest {
 
         System.out.println("--- LOGIN TEST ---");
 
-        boolean result = LoginService.login(
-                "auth_test_user",
-                "Test@12345"
-        );
+        boolean result;
+        try {
+            result = LoginService.login(
+                    "auth_test_user",
+                    "Test@12345"
+            );
+        } catch (SQLException e) {
+            System.err.println("Database Error: " + e.getMessage());
+            return;
+        }
 
         System.out.println("Login Successful: " + result);
 

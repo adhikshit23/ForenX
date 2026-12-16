@@ -1,10 +1,12 @@
 package services;
 
 import database.CaseDAO;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 import models.InvestigationCase;
-
 public class CaseService {
 
     private final CaseDAO caseDAO = new CaseDAO();
@@ -74,7 +76,33 @@ public class CaseService {
                                 && c.getCaseType().toLowerCase().contains(query)))
                 .collect(Collectors.toList());
     }
+// Sort cases by creation date
+public List<InvestigationCase> getCasesSortedByDate(boolean newestFirst) {
 
+    List<InvestigationCase> sortedCases =
+            new ArrayList<>(caseDAO.getAllCases());
+
+    Comparator<InvestigationCase> comparator =
+            Comparator.comparing(
+                    InvestigationCase::getCreatedAt,
+                    Comparator.nullsLast(Comparator.naturalOrder())
+            );
+
+    if (newestFirst) {
+        comparator = Comparator.comparing(
+                InvestigationCase::getCreatedAt,
+                Comparator.nullsLast(Comparator.reverseOrder())
+        );
+    }
+
+    comparator = comparator.thenComparingInt(
+            InvestigationCase::getCaseId
+    );
+
+    Collections.sort(sortedCases, comparator);
+
+    return sortedCases;
+}
     // 6. Update existing case details
     public boolean updateCase(int caseId, String newTitle,
                               String newDescription, String newType) {

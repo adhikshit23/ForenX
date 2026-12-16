@@ -3,6 +3,7 @@ import authentication.Login;
 import evidence.CustodyChainRecord;
 import java.util.List;
 import java.util.Scanner;
+import java.util.Set;
 import models.CustodyRecord;
 import models.Evidence;
 import models.User;
@@ -63,6 +64,8 @@ private boolean checkPermission(String action) {
             System.out.println("4. Verify Evidence Integrity");
             System.out.println("5. Record Custody Transfer");
             System.out.println("6. View Custody History");
+            System.out.println("7. View Unique Evidence Types");
+            System.out.println("8. View Unique Evidence Types (Insertion Order)");
             System.out.println("0. Exit");
             System.out.println("================================");
 
@@ -95,7 +98,12 @@ private boolean checkPermission(String action) {
                 case 6:
                     viewCustodyHistory();
                     break;
-
+case 7:
+    viewUniqueEvidenceTypes();
+    break;
+case 8:
+    viewUniqueEvidenceTypesInOrder();
+    break;
                 case 0:
                     System.out.println("Exiting Evidence Management...");
                     return;
@@ -318,7 +326,52 @@ if (!checkPermission("VIEW_CUSTODY")) {
             System.out.println("Time: " + record.getActionTime());
         }
     }
+// View unique evidence types using HashSet
+private void viewUniqueEvidenceTypes() {
 
+    if (!checkPermission("VIEW_EVIDENCE")) {
+        return;
+    }
+
+    Set<String> evidenceTypes =
+            evidenceService.getUniqueEvidenceTypes();
+
+    if (evidenceTypes.isEmpty()) {
+        System.out.println("No evidence types found.");
+        return;
+    }
+
+    System.out.println("\n===== UNIQUE EVIDENCE TYPES =====");
+
+    for (String type : evidenceTypes) {
+        System.out.println("- " + type);
+    }
+
+    System.out.println("Total Unique Types: " + evidenceTypes.size());
+}
+// View unique evidence types using LinkedHashSet
+private void viewUniqueEvidenceTypesInOrder() {
+
+    if (!checkPermission("VIEW_EVIDENCE")) {
+        return;
+    }
+
+    Set<String> evidenceTypes =
+            evidenceService.getUniqueEvidenceTypesInOrder();
+
+    if (evidenceTypes.isEmpty()) {
+        System.out.println("No evidence types found.");
+        return;
+    }
+
+    System.out.println("\n===== UNIQUE EVIDENCE TYPES (INSERTION ORDER) =====");
+
+    for (String type : evidenceTypes) {
+        System.out.println("- " + type);
+    }
+
+    System.out.println("Total Unique Types: " + evidenceTypes.size());
+}
     // Read integer safely
     private int readInteger() {
 

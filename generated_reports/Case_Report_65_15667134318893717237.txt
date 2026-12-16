@@ -1,0 +1,32 @@
+============================================================
+       DIGITAL EVIDENCE MANAGEMENT SYSTEM
+              CASE INVESTIGATION REPORT
+============================================================
+
+Report Generated On : 15-12-2026 13:28:00
+
+---------------- CASE DETAILS ----------------
+Case ID             : 65
+Title               : suicide
+Description         : 0
+Case Type           : 0
+Status              : Closed
+Investigator ID     : aadi
+Investigator Name   : aadi
+Created At          : 27-11-2026 03:10:00
+
+---------------- EVIDENCE SUMMARY ----------------
+Total Evidence Records : 0
+
+No evidence records found for this case.
+
+
+============================================================
+                    FINAL SUMMARY
+============================================================
+Case ID                  : 65
+Total Evidence Records   : 0
+Total Custody Events     : 0
+============================================================
+              END OF CASE INVESTIGATION REPORT
+============================================================

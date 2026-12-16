@@ -1,11 +1,10 @@
 package services;
 
-import models.CustodyRecord;
-import evidence.CustodyChainRecord;
 import database.CustodyDAO;
-
+import evidence.CustodyChainRecord;
 import java.time.LocalDateTime;
 import java.util.List;
+import models.CustodyRecord;
 
 public class CustodyService {
 
