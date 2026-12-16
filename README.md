@@ -27,18 +27,32 @@ ForenX is a Java console application for managing investigation cases, digital e
 | Reports | UTF-8 text files |
 | Build | `javac` and `java`; no Maven or Gradle setup required |
 
-## Local teammate setup
+## Run ForenX locally on Windows
 
-Each teammate uses their own local MySQL database. After installing Java, Git, and MySQL Server/client:
+Install a Java JDK, Git, and MySQL Server with the `mysql.exe` client. Start the local MySQL service before running setup. Each teammate uses their own database and evidence files.
 
-```powershell
-git clone https://github.com/adhikshit23/ForenX.git
-cd ForenX
-.\scripts\setup-local.ps1
-.\scripts\run.ps1
-```
+1. **Open the project folder in PowerShell.** If you already cloned the repository, use the folder that contains `scripts` and `src`. For a new copy, clone either repository into a folder named `ForenX`.
 
-Setup asks for the teammate's own MySQL password and only imports sample data into an empty database. Existing project tables are preserved. All connection settings stay in the current PowerShell session. See [TEAM_SETUP.md](docs/TEAM_SETUP.md) for repeat runs and custom MySQL installations. Each laptop's data and evidence files remain independent.
+   ```powershell
+   git clone https://github.com/adhikshit23/ForenX.git ForenX
+   Set-Location ForenX
+   ```
+
+2. **Set up the local database.** Enter your local MySQL account password when prompted. The script uses `root` by default, creates `digital_evidence_db` if needed, and imports sample data into an empty database. It preserves existing project records. Wait for `Local database ready` before launching the app.
+
+   ```powershell
+   .\scripts\setup-local.ps1
+   ```
+
+3. **Launch from the same PowerShell window.** Setup stores the connection settings in the current session. Run setup again when you open a new PowerShell window.
+
+   ```powershell
+   .\scripts\run.ps1
+   ```
+
+4. **Sign in to ForenX.** If you imported the bundled sample data, enter `project_admin` at the username prompt and `Admin@12345` at the password prompt. The full demo password ends in `12345`. Use your existing application credentials if you’ve already changed them.
+
+For a custom MySQL installation or port, see the [teammate setup guide](docs/TEAM_SETUP.md).
 
 ## Getting started (manual setup)
 
@@ -223,11 +237,11 @@ Service demos that need authentication now live under `tests/` and use `testsupp
 
 | Problem | What to check |
 | --- | --- |
-| Database password is missing | Set `$env:DB_PASSWORD` in the terminal that launches Java. |
+| Database password is missing | Run `.\scripts\setup-local.ps1`, then `.\scripts\run.ps1` in the same PowerShell window. |
 | Connection refused or access denied | Confirm MySQL is running, the password is correct, and the configured host, port, and username match your installation. |
-| Unknown database or missing tables | Create `digital_evidence_db`, select it, and import the SQL dump. |
+| Unknown database `digital_evidence_db` or missing tables | Run `.\scripts\setup-local.ps1` and wait for `Local database ready`. If setup reports a partial database, use `-Database forenx_local` to initialize a separate one while keeping the original data. |
 | JDBC driver or main class cannot be found | Run from the repository root, compile first, and include both `lib/*` and `out` in the classpath. |
-| Login fails | Check the application username/password and confirm the user's status is `APPROVED`. |
+| Login fails after ForenX starts | For the bundled sample data, enter `project_admin` and the full password `Admin@12345`. For a registered account, confirm its status is `APPROVED`. |
 | Duplicate administrator username | The dump already includes `project_admin`; skip `AdminSetup`. |
 | Imported sample evidence cannot be found | The dump includes a file path from the original developer's machine. Register a new local file for a working evidence record. |
 
