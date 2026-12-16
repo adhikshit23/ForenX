@@ -12,13 +12,14 @@ import time
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--mysql-bin", default=r"C:\Program Files\MySQL\MySQL Server 8.0\bin")
+parser.add_argument("--setup-only", action="store_true", help="Test local teammate setup against the temporary server")
 args = parser.parse_args()
 repo = Path(__file__).resolve().parent.parent
 bin_dir = Path(args.mysql_bin).resolve()
 for binary in ("mysqld.exe", "mysql.exe", "mysqladmin.exe"):
     if not (bin_dir / binary).is_file():
         raise SystemExit("Missing MySQL binary: " + str(bin_dir / binary))
-if not (repo / "out" / "MySqlIntegrationTests.class").is_file():
+if not args.setup_only and not (repo / "out" / "MySqlIntegrationTests.class").is_file():
     raise SystemExit("Compile first with scripts/check.ps1")
 hidden = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
 with tempfile.TemporaryDirectory(prefix="forenx-mysql-") as directory:
@@ -75,6 +76,18 @@ with tempfile.TemporaryDirectory(prefix="forenx-mysql-") as directory:
         env["DB_PASSWORD"] = password
         env["FORENX_TEST_USERNAME"] = "project_admin"
         env["FORENX_TEST_PASSWORD"] = "Admin@12345"
+        if args.setup_only:
+            env["FORENX_ISOLATED_SETUP_TEST"] = "1"
+            result = subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-File",
+                str(repo / "tests" / "LocalSetupTests.ps1"), "-Port", str(port),
+                "-MySqlClient", str(bin_dir / "mysql.exe")], capture_output=True, text=True,
+                env=env, cwd=working, timeout=60, creationflags=hidden)
+            (repo / "docs" / "local-setup-test-evidence.txt").write_text(
+                result.stdout + result.stderr, encoding="utf-8")
+            print(result.stdout, result.stderr)
+            if result.returncode:
+                raise RuntimeError("Local setup checks failed")
+            raise SystemExit(0)
         classpath = str(repo / "lib" / "*") + os.pathsep + str(repo / "out")
         transcript = ["Actual isolated MySQL integration run", "Database: forenx_ce4_test (temporary instance)"]
         for name in ("MySqlIntegrationTests", "CustodyModuleTest", "services.CustodyServiceTest",

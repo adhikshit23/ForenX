@@ -1,0 +1,19 @@
+Imported the project schema and sample data into the empty local database.
+Local database ready: forenx_setup_test on port 53145.
+Connection settings are available in this PowerShell session only.
+Next: .\scripts\run.ps1
+PASS session points to the local database
+PASS session credentials configured without changing password
+PASS previous MySQL client environment restored
+PASS fresh setup creates all five tables
+PASS sample administrator imported once
+Existing project tables found. Kept all existing records.
+Local database ready: forenx_setup_test on port 53145.
+Connection settings are available in this PowerShell session only.
+Next: .\scripts\run.ps1
+PASS repeat setup preserves edited records
+PASS repeat setup preserves additional tables
+PASS partial or unrelated database is rejected
+PASS rejected setup leaves existing data intact
+PASS rejected setup leaves working application connection unchanged
+PASS MySQL client environment restored after failure

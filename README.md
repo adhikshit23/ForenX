@@ -27,7 +27,20 @@ ForenX is a Java console application for managing investigation cases, digital e
 | Reports | UTF-8 text files |
 | Build | `javac` and `java`; no Maven or Gradle setup required |
 
-## Getting started
+## Local teammate setup
+
+Each teammate uses their own local MySQL database. After installing Java, Git, and MySQL Server/client:
+
+```powershell
+git clone https://github.com/adhikshit23/ForenX.git
+cd ForenX
+.\scripts\setup-local.ps1
+.\scripts\run.ps1
+```
+
+Setup asks for the teammate's own MySQL password and only imports sample data into an empty database. Existing project tables are preserved. All connection settings stay in the current PowerShell session. See [TEAM_SETUP.md](docs/TEAM_SETUP.md) for repeat runs and custom MySQL installations. Each laptop's data and evidence files remain independent.
+
+## Getting started (manual setup)
 
 The commands below use **Windows PowerShell**. Run them from the repository root, where `src/`, `lib/`, and `database/` are located.
 

@@ -88,3 +88,7 @@ These legacy demonstrations insert sample data in the test database. Use the aut
 | Logout / end console input | Session cleared; application exits |
 
 Do not change real evidence for a demo. Use a throwaway source and the stored copy belonging to your demo record. Do not stop a shared database service to test outage handling.
+
+## Local teammate setup checks
+
+Run `python scripts/test-isolated-mysql.py --setup-only` to test the PowerShell setup script against a temporary MySQL instance. Eleven checks cover a fresh import, session configuration, repeat runs preserving edited data/additional tables, refusal to overwrite partial databases, and environment restoration after failure. Captured results: [local-setup-test-evidence.txt](local-setup-test-evidence.txt).
